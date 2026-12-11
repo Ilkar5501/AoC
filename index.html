@@ -43,6 +43,8 @@
 .wc-leader-name img{width:34px;height:38px}
 .wc-leader-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px 16px}
 .wc-leader-rules p{margin-top:3px}
+
+.fieldworks-flag{background:#203c52;color:#d9edf9;border-color:#8dacc0}
 </style>
 
 
@@ -281,7 +283,7 @@
   };
 
   const doctrines = {"alexander":["Combined Arms","Infantry and cavalry together deal 1 extra Resolve when you win field control."],"hannibal":["Encirclement","Occupy both flanks to deal 1 extra Resolve when you win field control."],"caesar":["Cohort Reserves","The first fallen allied infantry each round returns to hand if space permits."],"augustus":["War Chest","Carry 1 unspent Command into the next round, or up to 2 if you end combat holding fewer lanes than your opponent."],"scipio":["Relief in Line","Deploy over a wounded ally to rotate it to the bottom of your deck. The first replacement each round gains +1 attack and 2 Guard."],"napoleon":["Spotting Battery","While Horse Artillery holds a lane, your marks deal 1 extra damage and ignore 1 Guard."],"subutai":["Deep Raid","Your first unopposed cavalry attack each round earns 1 extra Command next round."],"yi":["Mutual Escort","Before combat, each allied warship on a flank gains 1 Guard if a warship holds the center."],"limu":["Prepared Ground","Your first deployment facing an enemy each round marks it for 1 damage."],"genghis":["Captured Intelligence","Your ambushes deal 3 damage. Your first ambush kill each round draws one card."],"boudica":["Blood Oath","Your first Iceni loss each round grants surviving allies +1 attack this round."],"saladin":["Field Hospital","Your first allied-target order that can heal a wounded ally restores 2 endurance to your most wounded unit each round."]};
-  const operations = [["alexander","Hammer and Anvil","cavalry",6,"If you have cavalry, deploy a Macedonian Phalanx in your first empty lane. Allied cavalry gain first strike and other allies gain 2 Guard this round."],["hannibal","Closing the Ring","elephant",6,"Choose an enemy lane. Your outer units each deal their attack to the unit there. If you chose center and it is then empty, deal 3 Resolve damage."],["caesar","Veteran Rotation","legion",5,"Raise an ally to at least 4 attack and 6 maximum endurance permanently. Heal it to full."],["augustus","Imperial Treasury","praetorians",5,"If you already hold center, move the nearest unit costing 7 or more to the top of your reserves. Bank 3 Command for next round and deploy Auxiliary Bowmen to empty lanes."],["scipio","Second Line","triarii",5,"Withdraw each wounded ally to hand. Fill your empty fronts with fresh Triarii."],["napoleon","Grand Reserve","oldguard",8,"Choose a lane. If its unit is wounded, return it to hand (or discard it if full). Deploy Old Guard in empty lanes. All allied Old Guard gain 1 permanent attack."],["subutai","Wide Envelopment","horsebows",6,"Choose a lane to hold and give its cavalry first strike this round. Swap your other two lanes. Each unopposed allied cavalry unit deals its attack damage to the enemy commander."],["yi","Crane Wing","panokseon",7,"Choose a flank to swap with the center, or choose center to stay put. Swap only warships or empty lanes. Deploy Panokseon to empty flanks. Allied warships gain 2 Guard and +1 attack this round."],["limu","Frontier Ambuscade","crossbow",5,"Set an ambush in a lane you choose and in each empty allied lane. Give your units facing enemies first strike this round."],["genghis","Sever the Supply Line","relay",5,"Choose a lane. Set an ambush there if you have no unit there. The enemy receives 2 less Command next round."],["boudica","Tribal Assembly","spears",6,"Return the last fallen Iceni unit from your discard to your first empty lane. Fill remaining empty lanes with Iceni Spearmen. Allied Iceni gain 2 attack this round."],["saladin","Relief of the Vanguard","ayyubids",7,"Fully heal an ally. Deploy Ayyubid Cavalry to the first empty lane and give it, the target, and the target’s neighbors 2 Guard this round."]];
+  const operations = [["alexander","Hammer and Anvil","cavalry",6,"If you have cavalry, deploy a Macedonian Phalanx in your first empty lane. Allied cavalry gain first strike and other allies gain 2 Guard this round."],["hannibal","Closing the Ring","elephant",6,"Choose an enemy lane. Your outer units each deal their attack to the unit there. If you chose center and it is then empty, deal 3 Resolve damage."],["caesar","Veteran Rotation","legion",5,"Raise an ally to at least 4 attack and 6 maximum endurance permanently. Heal it to full."],["augustus","Imperial Treasury","praetorians",5,"If you already hold center, move the nearest unit costing 7 or more to the top of your reserves. Bank 3 Command for next round and deploy Auxiliary Bowmen to empty lanes."],["scipio","Second Line","triarii",5,"Withdraw each wounded ally to hand. Fill your empty fronts with fresh Triarii."],["napoleon","Grand Reserve","oldguard",8,"Choose a lane. If its unit is wounded, return it to hand (or discard it if full). Deploy Old Guard in empty lanes. All allied Old Guard gain 1 permanent attack."],["subutai","Wide Envelopment","horsebows",6,"Choose a lane to hold and give its cavalry first strike this round. Swap your other two lanes. Each unopposed allied cavalry unit deals its attack damage to the enemy commander."],["yi","Crane Wing","panokseon",7,"Choose a flank to swap with the center, or choose center to stay put. Swap only warships or empty lanes. Deploy Panokseon to empty flanks. Allied warships gain 2 Guard and +1 attack this round."],["limu","Frontier Ambuscade","crossbow",5,"Prepare Fieldworks in one lane of your choice. Give your units facing enemies first strike this round."],["genghis","Sever the Supply Line","relay",5,"Choose a lane. Set an ambush there if you have no unit there. The enemy receives 2 less Command next round."],["boudica","Tribal Assembly","spears",6,"Return the last fallen Iceni unit from your discard to your first empty lane. Fill remaining empty lanes with Iceni Spearmen. Allied Iceni gain 2 attack this round."],["saladin","Relief of the Vanguard","ayyubids",7,"Fully heal an ally. Deploy Ayyubid Cavalry to the first empty lane and give it, the target, and the target’s neighbors 2 Guard this round."]];
   const eliteFormations = {
     alexander:['Royal Foot Companions','On arrival, give allied cavalry +2 attack this round. In the next round, if this unit survives, adjacent cavalry gain 2 Guard before combat.'],
     hannibal:['Punic Vanguard','On arrival, deploy Sacred Band on the first empty flank and Slingers on the other if open. If both flanks are occupied afterward, units already on your flanks before Vanguard arrived gain first strike this round.'],
@@ -291,7 +293,7 @@
     napoleon:['Imperial Grenadiers','On arrival, add 2 damage to all enemy marks, and mark unmarked enemies adjacent to this lane for 1 damage. Before combat next round, mark adjacent enemies for 1 again if Horse Artillery is present.'],
     subutai:['Vanguard Horse Archers','On arrival, gain first strike and trap the opposite flank if deployed on a flank. Gain first strike again before combat next round if still on a flank.'],
     yi:['Admiral’s Flagship','On arrival, give allied warships 2 Guard this round.'],
-    limu:['Northern Border Guard','On arrival, set an ambush in each neighboring lane. If this unit survives, repeat before combat next round from its current lane.'],
+    limu:['Northern Border Guard','On arrival, prepare Fieldworks in neighboring lanes. If this unit survives, repeat before combat next round from its current lane.'],
     genghis:['Khan’s Household Guard','On arrival, trap this lane and move the nearest retreat or ambush order from your reserves into your hand, if space permits.'],
     boudica:['Royal War Chariots','On arrival, deploy Iceni Spearmen in your first empty lane. If behind in Resolve, give them first strike. Before combat next round, repeat this if the chariots survive.'],
     saladin:['Sultan’s Escort','On arrival, fully heal adjacent allies and give them 1 Guard. Before combat next round, heal adjacent cavalry for 2.']
@@ -406,7 +408,7 @@
     napoleon: ["Battery and Reserve","Bombardment into replacement","Soften the hardest lane with Horse Artillery and Signal Fires. Grand Reserve recalls a damaged unit and Imperial Grenadiers amplify marks and fire a follow-up volley if Horse Artillery survives.","battery battery pioneers oldguard oldguard guard battery supply supply fires oldguard guard fires guard outriders supply napoleon_operation napoleon_operation napoleon_elite generaladvance"],
     subutai: ["The Open Road","Breakthrough and mobility","Raid open lanes to earn Command. Wide Envelopment can keep a favorable formation or swap its wings to turn another lane into a breakthrough.","subutai_elite scouts scouts horsebows keshig horsebows keshig keshig relay supply supply outriders mountedescort mountedescort subutai_operation subutai_operation subutai_elite horsebows mountedescort massedhorse"],
     yi: ["The Escort Line","Fleet sustain","Build an escort formation around Turtle Ships. Use Crane Wing to rotate the line, then Harbor Squadron to repair ships that survive their clashes.","fires supply supply turtleship yi_operation panokseon turtleship patrolgalley turtleship patrolgalley patrolgalley dispatchboat rally supply gunship harborfleet fires yi_operation fires harborfleet"],
-    limu: ["The Frontier Defense","Set-piece control","Use Crossbowmen against heavy units, then concentrate Frontier Ambuscade on the hardest clash. Keep other lanes covered by first strike and traps.","crossbow crossbow crossbow borderhorse borderhorse shields supply guard supply supply piketrail guard fieldcamp limu_operation limu_operation limu_elite limu_elite limu_elite redoubt halberds"],
+    limu: ["The Frontier Defense","Set-piece control","Use Crossbowmen against heavy units, then concentrate Frontier Ambuscade on the hardest clash. Use Fieldworks to let a threatened unit survive its clash.","crossbow crossbow crossbow borderhorse borderhorse shields supply guard supply supply piketrail guard fieldcamp limu_operation limu_operation limu_elite limu_elite limu_elite redoubt halberds"],
     genghis: ["The False Withdrawal","Ambush and disruption","Recall a threatened rider to leave a trap. Sever the Supply Line lets you pick the next trap lane while denying enemy Command. Household Guard recovers the maneuver you need.","scouts scouts horsebows horsebows keshig keshig relay relay withdraw withdraw generaladvance withdraw scouts mountedescort ambuscade genghis_operation genghis_elite genghis_elite relieftrain keshig"],
     boudica: ["Rally of the Tribes","Swarm and return","Trade low-cost Iceni, then use Tribal Assembly to return a fallen Iceni formation to the board and launch a fresh attack.","march boudica_elite spears chariots chariots chariots guard supply march march supply supply piketrail pioneers boudica_operation siegetrain boudica_elite boudica_elite relieftrain relieftrain"],
     saladin: ["The Protected Vanguard","Cavalry sustain","Position Foot Archers beside cavalry to repair it. Relief of the Vanguard restores your threatened unit and shelters its neighbors, buying time for another clash.","footbow footbow footbow ayyubids ayyubids saladin_elite guard relieftrain rally guard supply supply rearguard rearguard fieldcamp saladin_operation rearguard saladin_elite saladin_elite saladin_operation"]
@@ -583,15 +585,19 @@
     alexander_elite:'shields adjacent cavalry',
     caesar_elite:'repairs allied infantry',
     subutai_elite:'gains first strike if on a flank',
-    limu_elite:'traps adjacent lanes',
+    limu_elite:'prepares neighboring Fieldworks',
     napoleon_elite:'marks adjacent enemies',
     boudica_elite:'calls spearmen into an empty lane',
     saladin_elite:'repairs adjacent cavalry'
   };
 
-  function trapAdjacent(army,front){
-    army.ambush??=[false,false,false];
-    for(const i of [front-1,front+1])if(i>=0&&i<3)army.ambush[i]=true;
+  function fieldworks(army,lane){
+    army.fieldworks??=[false,false,false];
+    army.fieldworks[lane]=true;
+  }
+
+  function neighboringFieldworks(army,front){
+    for(const lane of [front-1,front+1])if(lane>=0&&lane<3)fieldworks(army,lane);
   }
 
   function callSpearmen(state,side){
@@ -628,7 +634,7 @@
             }
             break;
           case 'limu_elite':
-            trapAdjacent(army,front);applied=true;
+            neighboringFieldworks(army,front);applied=true;
             break;
           case 'boudica_elite':
             applied=callSpearmen(state,side);
@@ -685,7 +691,7 @@
         break;
       case 'subutai_elite': army.units[front].firstStrike=true;if(front!==1){army.ambush??=[false,false,false];army.ambush[2-front]=true;}break;
       case 'yi_elite': allies.filter(u=>cards[u.card].role==='Warship').forEach(u=>protect(u,2));break;
-      case 'limu_elite': trapAdjacent(army,front);break;
+      case 'limu_elite': neighboringFieldworks(army,front);break;
       case 'genghis_elite': {army.ambush??=[false,false,false];army.ambush[front]=true;const i=army.deck.findLastIndex(c=>c==='ambuscade'||c==='withdraw');if(i>=0&&army.hand.length<7)army.hand.push(army.deck.splice(i,1)[0]);break;}
       case 'boudica_elite': callSpearmen(state,side);break;
       case 'saladin_elite': army.units.forEach((u,i)=>{if(u&&Math.abs(front-i)===1){heal(u,u.maxHealth);protect(u,1);}});break;
@@ -827,7 +833,10 @@
         case 'yi_operation':
           [army.units[1],army.units[front]]=[army.units[front],army.units[1]];
           [0,2].forEach(i=>summon(i,'panokseon'));army.units.filter(u=>u&&cards[u.card].role==='Warship').forEach(u=>{protect(u,2);temporary(u,1);});break;
-        case 'limu_operation': trap(front);lanes.forEach(i=>{if(!army.units[i])trap(i);else if(opposing.units[i])army.units[i].firstStrike=true;});break;
+        case 'limu_operation':
+          fieldworks(army,front);
+          lanes.forEach(i=>{if(army.units[i]&&opposing.units[i])army.units[i].firstStrike=true;});
+          break;
         case 'genghis_operation': opposing.shortage=2;if(!army.units[front])trap(front);break;
         case 'boudica_operation': {
           const open=army.units.indexOf(null);
@@ -1064,6 +1073,7 @@
           case 'spears': if (state[side].resolve < state[foe(side)].resolve) value += 2; break;
         }
         if (defender.card === 'turtleship' || (defender.card === 'ayyubids' && attacker.maxHealth >= 5)) value--;
+        if(state[foe(side)].fieldworks?.[front])value-=2;
         return Math.max(0,value);
       };
       let incoming = damage(enemy,player,'enemy');
@@ -1146,7 +1156,7 @@
       if(c.id==='harborfleet')arrival+=units.filter(u=>role(u)==='Warship'&&u.health<u.maxHealth).length*1.5+([0,2].some(i=>i!==front&&!units[i])?2:0);
       if(c.id==='alexander_elite')arrival+=friends.filter(u=>role(u)==='Cavalry').length*1.5;
       if(c.id==='saladin_elite')arrival+=friends.filter(u=>role(u)==='Cavalry'&&u.health<u.maxHealth).length*2;
-      if(c.id==='limu_elite')arrival+=enemy.units.reduce((sum,u,i)=>sum+(u&&Math.abs(i-front)===1&&!army.ambush?.[i]?Math.max(0,trapValue(army,u))*.4:0),0);
+      if(c.id==='limu_elite')arrival+=enemy.units.reduce((sum,u,i)=>sum+(u&&units[i]&&Math.abs(i-front)===1&&!army.fieldworks?.[i]?2:0),0);
       const raid=['scouts','horsebows','cavalry'].includes(c.id)&&(wing||c.id==='cavalry');
       let lane=attack*.65+(raid?1.8:0)+(id==='subutai'&&c.role==='Cavalry'?1:0);
       if(foe && enemyHp>0){
@@ -1215,7 +1225,7 @@
         const reposition=formationScore(front)-formationScore(1);
         return flanks*4+units.filter(u=>role(u)==='Warship').length*1.8+reposition-(front===1?0:1);
       }
-      case 'limu_operation': return (ally?Math.max(0,trapValue(army,foe)):0)+enemy.units.reduce((n,u,i)=>n+(u?(units[i]?.attack>=u.health?5:2):0),0);
+      case 'limu_operation': return (ally&&foe&&!army.fieldworks?.[front]?2+Number(foe.attack>=ally.health&&foe.attack-2<ally.health)*3:0)+enemy.units.reduce((n,u,i)=>n+(u?(units[i]?.attack>=u.health?5:2):0),0);
       case 'boudica_operation': return empty*4+units.filter(u=>u&&['spears','chariots'].includes(u.card)).length*2;
       case 'saladin_operation': return damaged+(empty?6:0)+(foe?2:0);
       case 'generaladvance': case 'lastreserve': case 'fleetmuster': return 5+empty*3;
@@ -1306,6 +1316,7 @@
         unit.firstStrike = false;
       });
       if(army.commander==='augustus' && army.command>0)army.banked=(army.banked||0)+Math.min(occupied(army)<occupied(state[foe(side)])?2:1,army.command);
+      delete army.fieldworks;
       army.doctrineUsed=false;
       army.abilityUsed = false;
       army.maxCommand = Math.min(10, army.maxCommand + 1);
@@ -1747,6 +1758,7 @@
   }
 
   const definitions={
+    fieldworks:'Your unit in this lane takes 2 less clash damage this round. Fieldworks do not stack.',
     wounded:'A unit with fewer health points than its current maximum.',
     outnumbered:'Your opponent has units in more lanes than you do.',
     reserves:'The deck you draw from. When it runs out, the discard pile is shuffled to form a new deck.',
@@ -1768,7 +1780,7 @@
     unopposed:'There is no enemy unit in the same lane.',
     command:'Points spent on cards and commander abilities. Your normal allowance starts at 3 and grows by 1 each round, up to 10.'
   };
-  const termRe=/\b(first strike|field control|on arrival|outnumbered|wounded|reserves|deploy|unopposed|adjacent|clashes|clash|endurance|resolve|ambush(?:es)?|marked|marks?|(?<!\b(?:reserve|old) )guard|lanes?|fronts?|flanks?|attack|command)\b/gi;
+  const termRe=/\b(fieldworks|first strike|field control|on arrival|outnumbered|wounded|reserves|deploy|unopposed|adjacent|clashes|clash|endurance|resolve|ambush(?:es)?|marked|marks?|(?<!\b(?:reserve|old) )guard|lanes?|fronts?|flanks?|attack|command)\b/gi;
   function termKey(word){const s=word.toLowerCase();return ({reserves:'reserves',clashes:'clash',marked:'mark',ambushes:'ambush'})[s]||s.replace(/s$/,'');}
   function explain(text){
     return esc(text).replace(termRe,word=>`<button type="button" class="rule-term" data-rule="${termKey(word)}">${word}</button>`);
@@ -1816,7 +1828,7 @@
     const chosen = selected === null ? null : E.cards[visible.player.hand[selected]];
     const legal = aiming ? side===E.targetSide[visible.player.commander] && E.abilityTargets(visible).includes(index) : !busy && chosen && side === ((chosen.target === 'enemy' || chosen.target === 'enemy-lane') ? 'enemy' : 'player') && E.targets(visible,selected).includes(index);
     const label = `${side==='player'?'Allied':'Enemy'} ${names[index]}, ${card?card.name+', '+unit.attack+' attack, '+unit.health+' endurance':'empty'}`;
-    return `<button class="front-slot ${unit?'filled':'empty'}${legal?' legal':''}" data-front="${index}" data-side="${side}" ${!unit&&!legal?'tabindex="-1"':''} aria-label="${esc(legal?'Play here. '+label:label)}" title="${esc(legal?'Play on '+names[index]:label)}">${visible[side].ambush?.[index]?'<span class="trap-flag">Ambush</span>':''}${unit?`<span class="field-card">${cardImage(card.id)}${unit.guard||unit.mark||unit.firstStrike||unit.followUpRound?`<span class="unit-flags">${unit.followUpRound?'<b title="Follow-up in round '+unit.followUpRound+'" aria-label="Follow-up pending">◷</b>':''}${unit.firstStrike?'<b title="First strike">↟</b>':''}${unit.guard?`<b title="Guard">◇ ${unit.guard}</b>`:""}${unit.mark?`<b title="Incoming bombardment">◎ ${unit.mark}</b>`:""}</span>`:""}<span class="unit-info"><span class="unit-name">${card.name}</span>${powerStats(unit.attack,unit.health,unit.health<unit.maxHealth)}</span></span>`:icon(legal?'plus':side==='player'?'shield':'laurel','sigil')}</button>`;
+    return `<button class="front-slot ${unit?'filled':'empty'}${legal?' legal':''}" data-front="${index}" data-side="${side}" ${!unit&&!legal?'tabindex="-1"':''} aria-label="${esc(legal?'Play here. '+label:label)}" title="${esc(legal?'Play on '+names[index]:label)}">${visible[side].fieldworks?.[index]?'<span class="trap-flag fieldworks-flag" title="Fieldworks: 2 less clash damage this round">Fieldworks</span>':''}${visible[side].ambush?.[index]?'<span class="trap-flag">Ambush</span>':''}${unit?`<span class="field-card">${cardImage(card.id)}${unit.guard||unit.mark||unit.firstStrike||unit.followUpRound?`<span class="unit-flags">${unit.followUpRound?'<b title="Follow-up in round '+unit.followUpRound+'" aria-label="Follow-up pending">◷</b>':''}${unit.firstStrike?'<b title="First strike">↟</b>':''}${unit.guard?`<b title="Guard">◇ ${unit.guard}</b>`:""}${unit.mark?`<b title="Incoming bombardment">◎ ${unit.mark}</b>`:""}</span>`:""}<span class="unit-info"><span class="unit-name">${card.name}</span>${powerStats(unit.attack,unit.health,unit.health<unit.maxHealth)}</span></span>`:icon(legal?'plus':side==='player'?'shield':'laurel','sigil')}</button>`;
   }
   function formations() {
     for (const side of ['enemy','player']) $(side+'-formation').innerHTML = names.map((_,i)=>frontMarkup(side,i)).join('');
