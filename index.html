@@ -70,6 +70,85 @@
 
 .pile-link{padding:1px 0;background:none;border:0;border-bottom:1px dotted currentColor;color:inherit;font:inherit;cursor:pointer}
 .pile-cards{padding:0;list-style:none;display:grid;gap:4px}.pile-cards li{display:flex;align-items:center;gap:10px;border-bottom:1px solid #64705a55;padding:5px}.pile-cards img{width:46px;height:44px;object-fit:cover;border-radius:2px}.pile-cards small{display:block;color:#babfa8}
+
+/* Phone controls and card text need room to read and tap. */
+@media (max-width:700px) {
+  .wc-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
+  .wc-actions label{grid-column:1/-1;grid-row:1}
+  .wc-actions button{width:100%;min-height:40px}
+  .wc-grid,#wc-pool{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .wc-face strong{font-size:13px;line-height:1.08}
+  .wc-change{width:32px;height:32px;font-size:19px}
+  .wc-tile.legendary-frame:after{right:38px}
+  .hand{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .field-card .unit-name{font-size:clamp(9px,2.55vw,12px);overflow-wrap:anywhere}
+  .unit-info .stats{gap:5px}
+  .front-divider span{font-size:clamp(6px,1.75vw,8px);padding:3px 2px;letter-spacing:0}
+  .modal-wrap{max-height:90dvh;overflow-y:auto}
+}
+@media (max-width:700px) and (orientation:portrait) {
+  aside{grid-template-columns:minmax(0,1fr)}
+  .commander-panel #commander{display:grid;grid-template-columns:minmax(110px,35%) minmax(0,1fr)}
+  .hero-portrait{height:100%;min-height:150px}
+  .chronicle .log{max-height:130px}
+  .hand{grid-auto-columns:clamp(124px,34vw,155px)}
+  .hand-card{height:165px}
+}
+@media (max-width:360px) {
+  .brand{font-size:19px;gap:5px;min-width:0}
+  .brand img{width:25px;height:30px}
+  .header-tools{gap:3px}
+  .page-heading h1{font-size:29px}
+  .round{font-size:12px;white-space:nowrap}
+  .opponent-bar{gap:6px;padding:0 7px}
+  .opponent-id strong{font-size:14px}
+  .backs{display:none}
+}
+@media (max-height:500px) and (orientation:landscape) and (max-width:1000px) {
+  .header-inner,main{width:calc(100% - 20px)}
+  .site-header{height:43px}
+  .header-inner{display:flex;gap:18px;padding:0}
+  .brand{font-size:20px}.brand img{width:24px;height:30px}
+  .site-header nav{height:100%;gap:15px;margin:0}
+  .site-header nav button{font-size:12px}
+  .tool{width:30px;height:30px}
+  .page-heading{padding:7px 0;align-items:center}
+  .page-heading h1{font-size:25px;margin:0}
+  .page-heading .intro{display:none}
+  .round-info{align-self:center;margin:0;flex-direction:row;gap:8px}
+  .battle-setup{padding:5px 10px;margin-bottom:7px}
+  .battle-setup summary span{display:inline;margin-left:8px}
+  .play-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,23%);gap:8px}
+  .play-column,aside{width:auto}
+  aside{display:flex;gap:8px}
+  .opponent-bar{height:39px;padding:0 10px}
+  .opponent-art{width:27px;height:27px}
+  .opponent-id strong{font-size:15px}
+  .opponent-id .label,.enemy-deck small{display:none}
+  .terrain{padding:5px 0;grid-template-rows:auto 18px auto}
+  .formation,.front-divider{width:100%;padding:0}
+  .front-slot{width:86%;height:clamp(65px,20vh,95px);max-width:110px}
+  .front-divider span{font-size:8px;letter-spacing:0;padding:2px 3px}
+  .field-card .unit-name{font-size:11px}
+  .unit-info .stats{gap:6px}
+  .hand-area{padding-top:7px}
+  .hand-top{margin-bottom:5px}
+  .hand-name h2{font-size:19px}
+  .hand{grid-auto-columns:115px;gap:7px}
+  .hand-card{height:145px}
+  .hand-help{margin-top:6px}
+  .panel-cap{min-height:27px;padding:4px 9px}
+  .hero-portrait{height:76px}
+  .hero-id{left:9px;bottom:7px}
+  .hero-id h2{font-size:18px}
+  .hero-life{bottom:7px}
+  .ability-section{padding:7px 9px}
+  .ability-section p{margin:4px 0 6px;font-size:12px;line-height:1.3}
+  .ability-top h3{font-size:17px}
+  .ability-icon{width:27px;height:27px}
+  .chronicle-head{padding:7px 9px}
+  .log{max-height:100px}
+}
 </style>
 </head>
 <body>
@@ -2902,12 +2981,20 @@ globalThis.makeSchoolRules = function({
     btn.title=btn.getAttribute('aria-label'); fx.soundEnabled(sound);
   }
   async function fullscreen() {
-    try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
-    catch { notify('Fullscreen is unavailable in this view.'); }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.fullscreenEnabled && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      else notify('Fullscreen is unavailable in this browser.');
+    } catch { notify('Fullscreen is unavailable in this browser.'); }
   }
   function handleClick(e) {
     const b=e.target.closest('button,a.brand');
-    if (!b) return;
+    if (!b) {
+      if(view==='battle' && !busy && !$('modal').open && (selected!==null||aiming) && !e.target.closest('dialog,details,select,input,[data-rule]')){
+        selected=null; aiming=false; formations(); hands();
+      }
+      return;
+    }
     if(b.dataset.pile){
       const army=visible[b.dataset.pile],pile=army.discard.slice().reverse();
       showModal('discard',modalHeading(E.commanders[army.commander].name,'Discard pile')+
@@ -2965,9 +3052,9 @@ globalThis.makeSchoolRules = function({
     if (b.dataset.hand!==undefined) {selectCard(Number(b.dataset.hand),e.detail===0); return;}
     if (b.dataset.front!==undefined) {
       const front=Number(b.dataset.front), side=b.dataset.side;
-      if (aiming) { if (b.classList.contains('legal')) action(()=>E.ability(match,front)); else notify('Choose a highlighted front.'); return; }
+      if (aiming) { if (b.classList.contains('legal')) action(()=>E.ability(match,front)); else {aiming=false;formations();hands();} return; }
       if (b.classList.contains('legal')&&selected!==null) { commit(selected,front); return; }
-      if (selected!==null) { notify('Choose a highlighted target or cancel the card.'); return; }
+      if (selected!==null) { selected=null;formations();hands();return; }
       const unit=visible[side].units[front];
       if (unit) inspectCard(unit.card,null,unit);
     }
@@ -3035,7 +3122,11 @@ globalThis.makeSchoolRules = function({
     if(e.key.toLowerCase()==='f'){e.preventDefault();fullscreen();}
     else if(e.key==='Escape'&&!$('modal').open&&!busy){aiming=false;selected=null;formations();hands();}
   });
-  document.addEventListener('fullscreenchange',()=>$('fullscreen').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
+  document.addEventListener('fullscreenchange',()=>{
+    const label=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen';
+    $('fullscreen').setAttribute('aria-label',label);
+    $('fullscreen').title=label+' (F)';
+  });
   window.advanceTime=ms=>{if(busy){advance(Math.max(0,ms));previousTime=performance.now();}};
   window.render_game_to_text=()=>JSON.stringify({view,coordinateSystem:'Five troop zones left to right (0–4), enemy row above allied row.',round:visible.round,phase:busy?'resolving':visible.phase,winner:visible.winner,selected,aiming,targets:aiming?E.abilityTargets(visible):selected===null?[]:E.targets(visible,selected),choice:visible.choice||null,player:{fatigue:visible.player.fatigue,deckSize:visible.player.deck.length,mission:visible.player.mission,commander:visible.player.commander,resolve:visible.player.resolve,command:visible.player.command,maxCommand:visible.player.maxCommand,hand:visible.player.hand,units:visible.player.units,abilityUsed:visible.player.abilityUsed},enemy:{commander:visible.enemy.commander,resolve:visible.enemy.resolve,units:visible.enemy.units,handSize:visible.enemy.hand.length},latest:visible.log[0]?.text});
   refreshSetup(); $('battle-setup').open=!read(archiveKey); syncSound(); syncMusic(); render();
