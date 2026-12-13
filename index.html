@@ -590,7 +590,7 @@ globalThis.makeSchoolRules = function({
     drydock:rule('Before each combat, repair the most damaged adjacent warship for {n}.',c=>{const u=nearby(c.a,c.i).filter(warship).sort((a,b)=>(b.maxHealth-b.health)-(a.maxHealth-a.health))[0];if(u)heal(u,c.n);},'combat'),
     careen:rule('Repair a warship for {n}. If it reaches full health, give it 2 Shield.',c=>{if(warship(c.u)){heal(c.u,c.n);if(c.u.health===c.u.maxHealth)protect(c.u,2);}}),
     escortScreen:rule('Shuffle an allied troop into your deck. Choose a warship from your deck to put into your hand. Restore commander health equal to half the chosen ship’s printed cost, rounded down.',c=>screenEscort(c.s,c.side,c.i)),
-    anchorage:rule('Repair every allied warship for {n}. Each ship that actually recovered health gains 2 Shield.',c=>c.a.units.filter(warship).forEach(u=>{if(u.health<u.maxHealth){heal(u,c.n);protect(u,2);}})),
+    anchorage:rule('Repair every allied warship for {n}. Each ship that actually recovered health gains 2 Shield and +1 permanent attack.',c=>c.a.units.filter(warship).forEach(u=>{if(u.health<u.maxHealth){heal(u,c.n);protect(u,2);u.attack++;}})),
     sounding:rule('If another warship holds center, deal {n} damage to the enemy in this lane.',c=>{if(c.i!==center&&warship(c.a.units[center]))shoot(c.b,c.i,c.n);}),
     channel:rule('Choose an enemy troop. Check your lanes immediately to the left and right of its lane. Deal {n} damage to it for each of those lanes with an allied warship, as one hit. The ship directly opposite does not count.',c=>shoot(c.b,c.i,c.n*nearby(c.a,c.i).filter(warship).length)),
     rampart:rule('Prepare Fieldworks here. If an enemy faces this lane, give your troop here {n} Shield.',c=>{fieldworks(c.a,c.i);if(c.v&&c.u)protect(c.u,c.n);}),
@@ -791,7 +791,7 @@ globalThis.makeSchoolRules = function({
     scipio:['Veteran Triarii','On arrival, move the opposing unit to the first empty enemy flank. If neither is open, give it –2 attack this round.'],
     napoleon:['Imperial Grenadiers','On arrival, add 2 damage to all enemy marks, and mark unmarked enemies adjacent to this lane for 1 damage. Before combat next round, mark adjacent enemies for 1 again if Horse Artillery is present.'],
     subutai:['Vanguard Horse Archers','On arrival, gain first strike and set an Ambush on the opposite flank if deployed on a flank. Gain first strike again before combat next round if still on a flank.'],
-    yi:['Admiral’s Flagship','On arrival, give allied warships 2 Shield this round.'],
+    yi:['Admiral’s Flagship','On arrival, give all allied warships +2 attack and +2 Shield this round.'],
     limu:['Northern Border Guard','On arrival, prepare Fieldworks in neighboring lanes. If this unit survives, repeat before combat next round from its current lane.'],
     genghis:['Khan’s Household Guard','On arrival, set an Ambush in this lane and move the nearest retreat or ambush order from your deck into your hand, if space permits.'],
     boudica:['Royal War Chariots','On arrival, deploy Iceni Spearmen in your first empty lane. If behind in commander health, give them first strike. Before combat next round, repeat this if the chariots survive.'],
@@ -809,7 +809,8 @@ globalThis.makeSchoolRules = function({
   cards.augustus_elite.health=8;
   cards.scipio_elite.health=8;
   cards.boudica_elite.health=7;
-  cards.yi_elite.attack=5;
+  cards.yi_elite.attack=7;
+  cards.yi_elite.health=7;
   cards.withdraw = order('withdraw','Feigned Retreat','Maneuver',1,'ally','Return an allied unit to your hand. Leave an ambush in its lane for this round.');
   cards.ambuscade = order('ambuscade','Hidden Riders','Maneuver',2,'empty','Set an ambush in an empty allied lane. It deals 3 damage before this lane fights.');
   cards.outriders=unit('outriders','Patrol Riders','Cavalry',3,3,3,'On arrival, gain first strike this round if deployed to the left or right lane.');
@@ -833,7 +834,7 @@ globalThis.makeSchoolRules = function({
   cards.dispatchboat=unit('dispatchboat','Dispatch Boat','Warship',5,3,4,'On arrival, draw one card if you have another warship.');
   cards.gunship=unit('gunship','Broadside Battery Ship','Warship',6,4,5,'On arrival, mark the opposing unit for 2 damage before combat.');
   cards.harborfleet=unit('harborfleet','Harbor Squadron','Warship',9,5,8,'On arrival, deploy a Panokseon to your first empty flank. Then heal each other allied warship for 3 and give it 2 Shield.');
-  cards.fleetmuster=order('fleetmuster','Muster the Fleet','Grand tactic',10,'none','Deploy Panokseon in empty lanes. All allied warships gain +2 attack this round.');
+  cards.fleetmuster=order('fleetmuster','Muster the Fleet','Grand tactic',10,'none','Summon a random warship from Yi Sun-sin’s card pool in each empty lane.');
   const campaignPairs=['outriders piketrail','pioneers rearguard','vedettes fieldcamp','halberds standardguard','siegetrain rearcolumn','redoubt relieftrain','massedhorse bulwark','generaladvance lastreserve'].map(pair=>pair.split(' '));
   const campaignChoices={alexander:'01000100',hannibal:'10001001',caesar:'11101111',augustus:'11111111',scipio:'10101001',napoleon:'00100010',subutai:'00010100',yi:'11011011',limu:'10100011',genghis:'00001100',boudica:'10010100',saladin:'01111101'};
   function campaignCards(id){const selected=campaignPairs.map((pair,i)=>pair[Number(campaignChoices[id][i])]);if(id==='yi')return ['turtleship','patrolgalley','dispatchboat','gunship','yi_operation','yi_elite','harborfleet','fleetmuster'];if(id==='napoleon'){selected[3]='standardguard';selected[4]='rearcolumn';selected[7]='generaladvance';}if(id==='genghis')selected[1]='mountedescort';return selected;}
@@ -1483,7 +1484,7 @@ globalThis.makeSchoolRules = function({
         });
         break;
       case 'subutai_elite': army.units[front].firstStrike=true;if(onFlank(front)){army.ambush??=lanes.map(()=>false);army.ambush[4-front]=true;}break;
-      case 'yi_elite': allies.filter(u=>cards[u.card].role==='Warship').forEach(u=>protect(u,2));break;
+      case 'yi_elite': allies.filter(u=>cards[u.card].role==='Warship').forEach(u=>{temporary(u,2);u.guard=(u.guard||0)+2;});break;
       case 'limu_elite': neighboringFieldworks(army,front);break;
       case 'genghis_elite': {army.ambush??=lanes.map(()=>false);army.ambush[front]=true;const i=army.deck.findLastIndex(c=>c==='ambuscade'||c==='withdraw');if(i>=0&&army.hand.length<10)army.hand.push(army.deck.splice(i,1)[0]);break;}
       case 'boudica_elite': callSpearmen(state,side);break;
@@ -1613,7 +1614,14 @@ globalThis.makeSchoolRules = function({
       const summon=(i,id)=>{if(i>=0&&!army.units[i])arrived(state,side,id,i);};
       phaseOrder(state,side,cardId,front);
       switch(cardId){
-        case 'fleetmuster': lanes.forEach(i=>{summon(i,'panokseon');if(cards[army.units[i].card].role==='Warship')temporary(army.units[i],2);});break;
+        case 'fleetmuster': {
+          const ships=pool('yi').filter(id=>cards[id].type==='Unit'&&cards[id].role==='Warship');
+          for(const i of lanes)if(!army.units[i]&&ships.length){
+            state.rng=(Math.imul(state.rng,1664525)+1013904223)>>>0;
+            summon(i,ships[Math.floor(state.rng/4294967296*ships.length)]);
+          }
+          break;
+        }
         case 'generaladvance': lanes.forEach(i=>{summon(i,'outriders');temporary(army.units[i],2);});break;
         case 'lastreserve': lanes.forEach(i=>{summon(i,'piketrail');heal(army.units[i],3);protect(army.units[i],2);});break;
         case 'withdraw': recover(front);trap(front);break;
