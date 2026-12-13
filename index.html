@@ -630,7 +630,8 @@ globalThis.makeSchoolRules = function({
         (c.a.recurringOrders??=[]).push('saladin_s1_5');
       }
     }),
-    waterScreen:rule('Give an adjacent wounded ally {n} Shield, checking left first.',c=>{
+    waterScreen:rule('Restore 1 commander health. Give an adjacent wounded ally {n} Shield, checking left first.',c=>{
+      restore(c.a,1);
       const ally=nearby(c.a,c.i).find(u=>u.health<u.maxHealth);
       if(ally)protect(ally,c.n);
     }),
