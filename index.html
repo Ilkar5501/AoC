@@ -694,7 +694,7 @@ globalThis.makeSchoolRules = function({
     panokseon: unit('panokseon', 'Panokseon', 'Warship', 2, 2, 3, 'On arrival, give each other allied warship 1 Shield for this round.'),
     crossbow: unit('crossbow', 'Zhao Crossbowmen', 'Ranged', 2, 2, 3, 'Deal +2 clash damage against units with 5+ maximum health.'),
     keshig: unit('keshig', 'Keshig Guard', 'Cavalry', 3, 3, 5, 'Deal +2 clash damage with adjacent allied cavalry.'),
-    spears: unit('spears', 'Iceni Spearmen', 'Infantry', 1, 2, 2, 'Deal +2 clash damage while your commander trails in commander health.'),
+    spears: unit('spears', 'Iceni Spearmen', 'Infantry', 1, 2, 2, 'Deal +1 clash damage while your commander trails in commander health.'),
     footbow: unit('footbow', 'Ayyubid Foot Archers', 'Ranged', 1, 2, 2, 'On arrival, restore 2 health to adjacent allied cavalry.')
   };
 
@@ -1896,7 +1896,7 @@ globalThis.makeSchoolRules = function({
           case 'triarii': if (cards[defender.card].role === 'Cavalry') value += 2; break;
           case 'crossbow': if (defender.maxHealth>=5) value += 2; break;
           case 'ayyubids': if (defender.maxHealth>=5) value++; break;
-          case 'spears': if (state[side].resolve < state[foe(side)].resolve) value += 2; break;
+          case 'spears': if (state[side].resolve < state[foe(side)].resolve) value += 1; break;
         }
         if (!defender.suppressed&&(defender.card === 'turtleship' || (defender.card === 'ayyubids' && attacker.maxHealth >= 5))) value--;
         if(state[foe(side)].fieldworks?.[front])value-=2;
