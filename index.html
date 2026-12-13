@@ -637,12 +637,12 @@ Woad Champions|3|Infantry|2/4|empty|vengeance|2
 Answer the Fallen|3|Order|0|ally|bloodPrice|3
 Iceni Avenger|6|Chariotry|4/5|empty|vengeance|3
 Last Chariot Charge|7|Order|0|ally|bloodPrice|5`);
-  school("saladin","The Water Convoy","Repair wounded troops before combat. Water orders turn actual healing into protection or commander health. Undamaged allies give little return.","footbow ayyubids saladin_aide saladin_tactic saladin_operation","evacuate fieldcamp rally relieftrain bulwark coastsignal shields",`
-Water Bearers|1|Logistics|1/2|empty|waterScreen|1
+  school("saladin","The Water Convoy","Use Camp Messengers to find troops and Caravan Levies to block two lanes at once. Rebuild with Muster the Siege Camp, then heal your surviving line.","footbow ayyubids saladin_aide saladin_tactic saladin_operation","evacuate fieldcamp rally relieftrain bulwark coastsignal shields",`
+Camp Messenger|1|Logistics|1/2|empty|campMessenger|1
 Open the Cisterns|2|Order|0|ally|waterskin|3
-Caravan Healers|3|Cavalry|2/4|empty|convoyHeal|2
+Caravan Healers|3|Cavalry|2/4|empty|convoyHeal|1
 Hospital Escort|3|Infantry|2/5|empty|hospitalEscort|2
-Relief Caravan|5|Logistics|2/7|empty|water|4
+Caravan Levies|3|Infantry|2/3|empty|levyPair|1
 Water of the Oasis|7|Order|0|ally|waterskin|6`);
   school("saladin","Deny the Wells","Separate an enemy troop with Mounted Screen, Battle of the Springs, or Al-Adil. Then use Deny the Wells or Shadow the Column while the target is isolated.","ayyubids footbow saladin_elite saladin_aide saladin_tactic","muster march piketrail outriders supply campgate rearguard",`
 Desert Pickets|1|Cavalry|1/2|empty|harry|1
@@ -659,7 +659,7 @@ Battle of the Springs|3|Order|0|enemy|pursueColumn|0`);
 /* Commander card rules. Text and resolution are paired so strength changes update both. */
 globalThis.makeSchoolRules = function({
   cards,lanes,flanks,center,draw,heal,healMost,protect,mark,temporary,pressure,restore,harm,absorb,
-  arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane,convene
+  arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane,convene,isSaladinTroop
 }){
   const rule=(text,apply,timing='play')=>({text,apply,timing});
   const isFoot=u=>u&&cards[u.card].role==='Infantry';
@@ -695,6 +695,12 @@ globalThis.makeSchoolRules = function({
     }
   }
   const reserveText='Aim for 3 Command plus 1 per two Fieldworks prepared this battle, up to 6. Recruit the closest printed cost available, favoring the higher cost on ties.';
+  // Reinforcements cover exposed enemies first, then fill the nearest open lane.
+  function musterLane(c,origin){
+    return lanes.filter(i=>empty(c.a,i)).sort((a,b)=>
+      Number(Boolean(c.b.units[b]))-Number(Boolean(c.b.units[a])) ||
+      Math.abs(a-origin)-Math.abs(b-origin) || a-b)[0];
+  }
   function spawn(c,i,id){if(empty(c.a,i))arrived(c.s,c.side,id,i);}
   function recall(c,i){if(!c.a.units[i]||c.a.hand.length>=10)return false;c.a.hand.push(c.a.units[i].card);c.a.units[i]=null;return true;}
   function veteran(u,n){if(!u)return;u.maxHealth+=n;u.health+=n;u.attack++;}
@@ -843,7 +849,6 @@ globalThis.makeSchoolRules = function({
     clanCall:rule('Deploy Iceni Spearmen in up to {n} empty lanes, from left to right.',c=>lanes.filter(i=>empty(c.a,i)).slice(0,c.n).forEach(i=>spawn(c,i,'spears'))),
     vengeance:rule('Gain +1 permanent attack for each Iceni troop in your discard pile, up to +{n}.',c=>{c.u.attack+=Math.min(c.n,c.a.discard.filter(id=>isTribe(cards[id])).length);}),
     bloodPrice:rule('An allied Iceni gains first strike and +1 attack this round per Iceni in your discard pile, up to +{n}.',c=>{if(isTribe(cards[c.u.card])){c.u.firstStrike=true;temporary(c.u,Math.min(c.n,c.a.discard.filter(id=>isTribe(cards[id])).length));}}),
-    water:rule('Heal the most wounded allied troop for {n}. Restore 1 commander health if any health was recovered.',c=>{if(healMost(c.a,c.n)>0)restore(c.a,1);}),
     waterskin:rule('Heal an ally for {n}. Give it Shield equal to the health it actually recovered.',c=>{const old=c.u.health;heal(c.u,c.n);protect(c.u,c.u.health-old);}),
     harry:rule('Before each combat, if the enemy opposite has no neighboring troops, it loses {n} attack this round.',c=>{if(c.v&&!nearby(c.b,c.i).length)temporary(c.v,-c.n);},'combat'),
     isolate:rule('Deal {n} damage to an isolated enemy troop. If it has an allied neighbor, it loses 2 attack this round instead.',c=>{if(!nearby(c.b,c.i).length)shoot(c.b,c.i,c.n);else if(c.v)temporary(c.v,-2);}),
@@ -853,12 +858,17 @@ globalThis.makeSchoolRules = function({
         (c.a.recurringOrders??=[]).push('saladin_s1_5');
       }
     }),
-    waterScreen:rule('Restore 1 commander health. Give an adjacent wounded ally {n} Shield, checking left first.',c=>{
-      restore(c.a,1);
-      const ally=nearby(c.a,c.i).find(u=>u.health<u.maxHealth);
-      if(ally)protect(ally,c.n);
+    campMessenger:rule('Draw the next Saladin-exclusive troop from your deck.',c=>fromPile(c.a,'deck',isSaladinTroop,'hand')),
+    levyPair:rule('Deploy a fresh 2/3 copy in the nearest empty allied lane facing an enemy, or the nearest empty lane otherwise. The copy skips its arrival effect.',c=>{
+      const lane=musterLane(c,c.i);
+      if(lane!==undefined)arrived(c.s,c.side,c.u.card,lane,false);
     }),
-    convoyHeal:rule('Heal adjacent allies for {n}.',c=>nearby(c.a,c.i).forEach(ally=>heal(ally,c.n)))
+    siegeMuster:rule(cards.saladin_tactic.text,c=>{
+      arrived(c.s,c.side,'saladin_s0_4',c.i);
+      const lane=musterLane(c,c.i);
+      if(lane!==undefined)arrived(c.s,c.side,'saladin_s0_4',lane);
+    }),
+    convoyHeal:rule('Restore {n} health to every allied troop.',c=>c.a.units.filter(Boolean).forEach(u=>heal(u,c.n)))
   };
   return rules;
 };
@@ -1140,7 +1150,7 @@ globalThis.makeSchoolRules = function({
       'Oath of the Tribes',2,'none','Mission: play 2 troops after this order. Reward: deploy Iceni Chariots into up to two empty lanes.'],
     saladin:[5,2,5,'Cavalry','Before each combat, heal your most wounded troop to full. If it recovered at least 3 health, restore 3 commander health.',
       'Mounted Physician','Cavalry',3,2,4,'On arrival, heal your most wounded troop for 3.',
-      'Water Convoy',3,'ally','Heal an ally for 4. Restore as much commander health as the health it actually recovered.']
+      'Muster the Siege Camp',5,'empty','Deploy two Caravan Levies, starting here. Each brings a fresh 2/3 copy. Fill up to four empty lanes, favoring lanes facing enemies.']
   };
   for(const [id,p] of Object.entries(packages)){
     const [cost,attack,hp,role,text,name,job,price,power,health,rule,title,fee,target,instruction]=p;
@@ -1149,6 +1159,7 @@ globalThis.makeSchoolRules = function({
     cards[aide]={...unit(aide,name,job,price,power,health,rule),expansion:true};
     cards[tactic]={...order(tactic,title,id==='napoleon'?'Volley':'Tactic',fee,target,instruction),expansion:true};
   }
+  cards.saladin_tactic.schoolEffect='siegeMuster';
   cards.augustus_tactic.mission='orders';
   cards.boudica_tactic.mission='tribes';
   const access=id=>{
@@ -1251,6 +1262,11 @@ globalThis.makeSchoolRules = function({
     };
     planned.forEach(c=>add(supportSlots[school.title]?.[c]||c));
     [...school.shared,...school.shared,id+'_aide',id+'_operation',...allowed].forEach(add);
+    if(school.title==='The Water Convoy'){
+      const replacements={bulwark:'supply',fieldcamp:'supply',relieftrain:'saladin_s1_1',coastsignal:'saladin_s1_1'};
+      deck.forEach((card,index)=>{if(replacements[card])deck[index]=replacements[card];});
+      deck[deck.lastIndexOf('saladin_operation')]='saladin_tactic';
+    }
     if(school.title==='Admiral of the Strait'){
       deck[deck.indexOf('harborfleet')]='panokseon';
       deck[deck.indexOf('yi_s1_3')]='turtleship';
@@ -1413,7 +1429,6 @@ globalThis.makeSchoolRules = function({
       case 'yi_tactic':convene(state,side,c=>c.role==='Warship');if(warship(army.units[center]))heal(army.units[center],2);break;
       case 'limu_tactic':fieldworks(army,front);enemy.units.forEach((u,i)=>{if(u&&Math.abs(i-front)<=1)temporary(u,-1);});break;
       case 'genghis_tactic':{army.ambush[front]=true;const i=army.units.indexOf(null);if(ally&&i>=0){army.units[i]=ally;army.units[front]=null;}break;}
-      case 'saladin_tactic':{const before=ally.health;heal(ally,4);restore(army,ally.health-before);break;}
     }
   }
   function phaseArrival(state,side,id,front){
@@ -1488,7 +1503,6 @@ globalThis.makeSchoolRules = function({
   function orderScore(state,c,front){
     const army=state.enemy,enemy=state.player,ally=army.units[front],target=enemy.units[front];
     if(c.mission)return state.round<10?6:2;
-    const hurt=ally?ally.maxHealth-ally.health:0;
     switch(c.id){
       case 'volley':case 'napoleon_tactic':return 3+fireDirection(army)*2+(enemy.resolve<8?4:0);
       case 'alexander_tactic':return target&&ally.attack>=target.health?8:2;
@@ -1498,7 +1512,6 @@ globalThis.makeSchoolRules = function({
       case 'subutai_tactic':return target&&army.units.some((u,i)=>!u&&!enemy.units[i])?6:0;
       case 'limu_tactic':return enemy.units.filter((u,i)=>u&&Math.abs(i-front)<=1).length+(ally&&target?4:0);
       case 'genghis_tactic':return Math.max(0,trapValue(army,target))+(ally&&target&&target.attack>=ally.health?2:0);
-      case 'saladin_tactic':return Math.min(4,hurt)*2;
       case 'evacuate':return army.discard.some(id=>isTroop(cards[id]))?5:army.resolve<8?2:0;
       default:return army.hand.length<8?4:1;
     }
@@ -1665,7 +1678,7 @@ globalThis.makeSchoolRules = function({
     }
   }
 
-  function arrived(state, side, card, front) {
+  function arrived(state, side, card, front, triggerArrival=true) {
     const army = state[side];
     const opponent = state[foe(side)];
     const rotated=Boolean(army.units[front]);
@@ -1676,7 +1689,7 @@ globalThis.makeSchoolRules = function({
     if(rotated && army.commander==='scipio' && !army.doctrineUsed){army.units[front].attack++;protect(army.units[front],2);army.doctrineUsed=true;}
     if(army.commander==='limu'&&!army.doctrineUsed && opponent.units[front]){mark(opponent.units[front],1);army.doctrineUsed=true;}
     const allies=army.units.filter(Boolean);
-    phaseArrival(state,side,card,front);
+    if(triggerArrival)phaseArrival(state,side,card,front);
     switch(card){
       case 'alexander_elite': allies.filter(u=>cards[u.card].role==='Cavalry').forEach(u=>temporary(u,2));break;
       case 'hannibal_elite': {
@@ -1908,7 +1921,7 @@ globalThis.makeSchoolRules = function({
       if (cardId === 'fires') mark(opposing.units[front], 2);
       if (cardId === 'supply') { restore(army, 1); draw(state, side, 2); }
       if (cardId === 'relay') { protect(ally,1); restore(army,army.units[0] && army.units[4] ? 2 : 1); }
-      if(army.commander==='saladin' && (cardId==='rally'||cardId==='saladin_operation'||cardId==='saladin_tactic') && ally && woundedTarget && !army.doctrineUsed){
+      if(army.commander==='saladin' && (cardId==='rally'||cardId==='saladin_operation') && ally && woundedTarget && !army.doctrineUsed){
         const i=bestFront(army.units,u=>u.maxHealth-u.health);if(i>=0 && army.units[i].health<army.units[i].maxHealth){heal(army.units[i],2);army.doctrineUsed=true;}
       }
       army.discard.push(cardId);
@@ -2431,7 +2444,7 @@ globalThis.makeSchoolRules = function({
 
   if(typeof module!=='undefined' && module.exports){require('./schools.js');require('./school-rules.js');}
   const schools=globalThis.CommandSchools;
-  const schoolRules=globalThis.makeSchoolRules({cards,lanes,flanks,center,draw,heal,healMost,protect,mark,temporary,pressure,restore,harm,absorb,arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane,convene});
+  const schoolRules=globalThis.makeSchoolRules({cards,lanes,flanks,center,draw,heal,healMost,protect,mark,temporary,pressure,restore,harm,absorb,arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane,convene,isSaladinTroop:card=>saladinTroops.has(card.id)});
   const campaignLegends=[
     {owner:'alexander',preset:'Hammer Wing',replace:'guard',card:unit('bucephalus','Bucephalus','Cavalry',2,2,2)},
     {owner:'augustus',preset:'Imperial Treasury',replace:'courier',card:unit('agrippa','Marcus Agrippa','Infantry',4,3,4)},
@@ -2475,6 +2488,8 @@ globalThis.makeSchoolRules = function({
     catalogs[id]=[...exclusive,...newCards,...shared.slice(0,Math.min(exclusive.length+newCards.length-1,17))];
     catalogs[id].push(...campaignLegends.filter(c=>c.owner===id).map(c=>c.id));
   }
+  const saladinTroops=new Set(catalogs.saladin.filter(id=>isTroop(cards[id]) &&
+    allLeaders.every(leader=>leader==='saladin'||!catalogs[leader].includes(id))));
   function pool(id){return catalogs[id].slice();}
   function recruitPreview(state,id){
     const effect=cards[id]?.schoolEffect;
