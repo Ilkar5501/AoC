@@ -3296,10 +3296,11 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   const titleFor=d=>d.name+(d.id==='field'?' (Classic)':'');
   const options=(items,value)=>items.map(([k,v])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(v)}</option>`).join('');
   const leadersMenu=id=>options(leaders.map(k=>[k,E.commanders[k].name]),id);
-  function deckMenu(id,key){
-    const saved=deckOptions(id).slice(presets[id].length);
-    return (saved.length?`<optgroup label="My decks">${options(saved.map(d=>[d.id,d.name]),key)}</optgroup>`:'')+
-      `<optgroup label="Presets">${options(presets[id].map(d=>[d.id,titleFor(d)]),key)}</optgroup>`;
+  const myDecks=id=>library().decks.filter(d=>d.leader===id);
+  const playerDeck=(id,key)=>myDecks(id).find(d=>d.id===key)||myDecks(id)[0];
+  function deckMenu(id,key,cpu=false){
+    const decks=cpu?presets[id]:myDecks(id);
+    return decks.length?options(decks.map(d=>[d.id,d.name]),key):'<option value="">Create a deck first</option>';
   }
   function deckAt(id,key){return deckOptions(id).find(d=>d.id===key)||presets[id][0];}
   const hasMatch=()=>Boolean(match.loadouts);
@@ -3323,10 +3324,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     window.scrollTo({top:0,behavior:'instant'});
   }
   function armyPicker(side,id,key){
-    const cmd=E.commanders[id],d=deckAt(id,key);
+    const cmd=E.commanders[id],d=side==='player'?playerDeck(id,key):deckAt(id,key);
     return `<article class="army-panel"><div class="army-art">${cardImage(id)}<h2>${cmd.name}</h2><span>${side==='player'?'Your commander':'Opponent'}</span></div>
-      <div class="army-form"><select aria-label="${side} commander" id="${side}-leader">${leadersMenu(id)}</select><select aria-label="${side} deck" id="${side}-deck">${deckMenu(id,d.id)}</select>
-      <p>${esc(d.plan)}</p><details><summary>${cmd.ability.name} · ${cmd.ability.cost} Command</summary><p>${explain(cmd.ability.text)}</p><p><b>${E.doctrines[id][0]}</b> · ${explain(E.doctrines[id][1])}</p></details></div></article>`;
+      <div class="army-form"><select aria-label="${side} commander" id="${side}-leader">${leadersMenu(id)}</select><select aria-label="${side} deck" id="${side}-deck">${deckMenu(id,d?.id,side==='enemy')}</select>
+      <p>${esc(d?.plan||'Build and save your deck in the Deck Editor.')}</p><details><summary>${cmd.ability.name} · ${cmd.ability.cost} Command</summary><p>${explain(cmd.ability.text)}</p><p><b>${E.doctrines[id][0]}</b> · ${explain(E.doctrines[id][1])}</p></details></div></article>`;
   }
   function setup(){
     pages.innerHTML=`<div class="setup"><div class="setup-title"><h1>Battle</h1>${resumeButton()}</div><div class="modes"><button data-mode="skirmish" aria-pressed="${mode==='skirmish'}">${icon('swords')} Skirmish</button><button data-mode="gauntlet" aria-pressed="${mode==='gauntlet'}">${icon('laurel')} Gauntlet</button></div>
@@ -3341,8 +3342,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     save();go('battle');fx.draw();
   }
   function launch(){
+    const chosen=playerDeck(mine,mineId);
+    if(!chosen||!E.validDeck(mine,chosen.cards)){notify('Build and save a valid deck first.');go('editor');return;}
     if(hasMatch()&&(match.phase!=='over'||canAdvance())&&!confirm('End your current battle or run and start a new one?'))return;
-    const player=deckAt(mine,mineId);
+    const player={...chosen,cards:chosen.cards.slice()};
     if(mode==='skirmish')return startMatch(null,{player,enemy:deckAt(enemy,enemyId)});
     const path=leaders.slice();
     for(let i=path.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[path[i],path[j]]=[path[j],path[i]];}
@@ -3379,7 +3382,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     const [tone,d,n]=styles[theme];
     const line=['M3 0L10 8L3 16L10 24L3 32','M1 0H11V9H5V4H8M1 1V15H11V24H5V19H8M1 16V32','M6 0L11 10L1 10ZM6 12L11 22L1 22ZM6 24V32','M1 0L6 5L11 0M1 9L6 14L11 9M1 18L6 23L11 18M1 27L6 32L11 27','M6 0V32M1 6H11M1 12H11M1 20H11M1 26H11','M6 0V32M1 1L6 9L11 1M1 11L6 19L11 11M1 21L6 29L11 21','M2 0Q15 6 2 12T2 24L6 32M10 0Q-3 6 10 12T10 24','M2 0L10 6L2 12M2 10L10 16L2 22M2 20L10 26L2 32','M0 4Q7 -3 12 4M0 12Q7 5 12 12M0 20Q7 13 12 20M0 28Q7 21 12 28','M1 0V8H10V16H1V24H10V32M5 0V4H12M1 12H6V20H12','M6 32V0M1 6L6 0L11 6M1 23L6 17L11 23M1 30L6 24L11 30','M1 0Q19 8 1 16T1 32M11 0Q-7 8 11 16T11 32','M6 0L11 12L1 12L6 0M6 16L11 28L1 28ZM1 6L11 6L6 17Z'][n];
     const side=`<path d="M10 33Q22 29 34 24L25 46L20 83L26 114L11 104Z" fill="${tone}" fill-opacity=".8" stroke="#331f17"/><g fill="none" stroke="#fae4b8" stroke-width="1.5" opacity=".74"><path transform="translate(11 43) scale(.77 1.8)" d="${line}"/></g>`;
-    const crest=legend?'':`<g transform="translate(100 18)"><path d="M0 -14L15 -7L13 9L0 17L-13 9L-15 -7Z" fill="${tone}" stroke="#342219" stroke-width="3"/><path d="M0 -13L14 -6L12 8L0 16L-12 8L-14 -6Z" fill="none" stroke="#e0ccaa" stroke-width="1.6"/><path transform="translate(-10 -9) scale(.85)" d="${d}" fill="none" stroke="#fff1c9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    const crest='';
     return `<svg class="engraved" viewBox="0 0 200 280" preserveAspectRatio="none" aria-hidden="true">${n?side+'<g transform="translate(200) scale(-1 1)">'+side+'</g>':''}${crest}</svg>`;
   }
   function face(id){
@@ -3427,9 +3430,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   }
 
   function editDeck(id,key){
-    const d=deckAt(id,key);
-    loadEditor({...d,id:presets[id].some(p=>p.id===d.id)?null:d.id,leader:id},id);
-    activeSource=d.id;lastEditor=true;
+    const d=playerDeck(id,key);
+    loadEditor(d?{...d,cards:d.cards.slice()}:null,id);
+    if(!d)list=[];
+    activeSource=d?.id||'';lastEditor=true;
     extras=[...new Set(list.filter(x=>!E.pool(id).includes(x)))];
     resetFilters();workshop();
   }
@@ -3506,7 +3510,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       dirty=true;closeModal();updateEditor();
     }
     else if(b.id==='blank'){if(loseEdits()){loadEditor(null,draft);list=[];activeSource='';resetFilters();workshop();}}
-    else if(b.id==='delete-deck')deleteEditorDeck();
+    else if(b.id==='delete-deck'){deleteEditorDeck();activeSource=deckId||'';if(!deckId)list=[];workshop();}
     else if(['save-deck','copy-deck','play-deck'].includes(b.id)){
       const play=b.id==='play-deck';
       if(!play||dirty||!activeSource){
