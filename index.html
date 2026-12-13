@@ -153,6 +153,13 @@
   .chronicle-head{padding:7px 9px}
   .log{max-height:100px}
 }
+#opening-offer:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;color:var(--cream)}
+#mulligan-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,42%),1fr));gap:10px;margin:16px 0}
+#mulligan-cards label{position:relative;display:grid;align-content:start;gap:4px;padding:6px;border:2px solid #736341;border-radius:6px;cursor:pointer;background:#182720}
+#mulligan-cards label:has(:checked){border-color:#efcd80;background:#374439}
+#mulligan-cards label:focus-within{outline:2px solid white;outline-offset:2px}
+#mulligan-cards img{width:100%;height:clamp(54px,12vh,105px);object-fit:cover}
+#mulligan-cards input{position:absolute;left:8px;top:8px;width:22px;height:22px;accent-color:#6b5328}
 /* Local tabletop */
 body{--brass:#dfbe83;--ash:#b9bba9;--header:65px;background:#0e1918}
 body:before{position:fixed;content:"";inset:0;z-index:-1;background:linear-gradient(90deg,#081516c7,#101c1bd9),var(--pass) center/cover}
@@ -410,7 +417,7 @@ body[data-page=editor] #pages{max-width:1320px}
         </section>
         <section class="hand-area" aria-labelledby="hand-title">
           <div class="hand-top"><div class="hand-name"><i data-icon="cards"></i><h2 id="hand-title">Your Hand</h2><span id="hand-count"></span></div><div class="hand-tools"><span class="command-meter" id="command"></span><button id="end-round" class="brass-btn"><i data-icon="swords"></i>End Round</button></div></div>
-          <div id="army-supply"></div><section id="convene" aria-live="polite" hidden></section><div class="hand" id="hand"></div>
+          <div id="opening-offer" hidden><button class="ghost-btn" id="open-mulligan">Mulligan</button><span>Replace any opening cards before your first action.</span></div><div id="army-supply"></div><section id="convene" aria-live="polite" hidden></section><div class="hand" id="hand"></div>
           <div id="recruit-preview" aria-live="polite"></div><details class="combat-help"><summary>End Round resolves lanes left to right. Holding more lanes afterward deals 2 commander damage.</summary><p>On round one the opponent acts after you end the round. In later rounds it acts before you plan. Before-combat effects resolve first. Each lane resolves Ambush and bombardment before its troops fight. An unopposed attack goes toward the enemy commander. After combat, whoever occupies more lanes deals 2 commander damage. A tie deals 0. Alexander deals 3 with both infantry and cavalry, and Hannibal deals 3 with both flanks occupied.</p><p>Shield absorbs damage point for point and expires at round end. Giving 2 Shield to a troop with 1 remaining leaves it with 2. An explicit +2 Shield adds two points.</p></details><div class="hand-help"><i data-icon="cursor"></i><span id="hint">Select a card, then choose a lane.</span><button id="inspect-selected" hidden>Card details</button><button id="cancel" hidden>Cancel</button></div>
         </section>
       </div>
@@ -582,7 +589,7 @@ Column Captain|4|Cavalry|3/4|empty|pairedRaid|2
 Converging Columns|6|Order|0|enemy|converge|2
 Grand Rendezvous|7|Order|0|enemy|converge|3`);
   school("yi","Turtle Ship Escort","Keep repair ships afloat beside damaged warships. Re-form around center to absorb pressure and win a long engagement.","turtleship panokseon patrolgalley yi_operation yi_aide","coastsignal fieldcamp evacuate campgate relieftrain shields ledger",`
-Shipwright Crew|2|Logistics|1/3|empty|drydock|1
+Shipwright Crew|2|Infantry|1/3|empty|drawCheapestShip|1
 Careen the Fleet|2|Order|0|ally|careen|2
 Armored Prow|4|Warship|2/6|empty|coveringProw|2
 Escort Screen|3|Order|0|ally|escortScreen|0
@@ -815,7 +822,10 @@ globalThis.makeSchoolRules = function({
     converge:rule('Choose one enemy troop. Deal {n} damage for each allied Cavalry troop that has another allied Cavalry troop next to it. Add the damage together into one hit.',c=>shoot(c.b,c.i,c.n*lanes.filter(i=>cavalry(c.a.units[i])&&nearby(c.a,i).some(cavalry)).length)),
     coveringProw:rule('Before each combat, gain +{n} attack this round if at least one adjacent warship is wounded.',c=>{if(nearby(c.a,c.i).some(u=>warship(u)&&u.health<u.maxHealth))temporary(c.u,c.n);},'combat'),
     repairBarge:rule('Before each combat, repair each adjacent allied warship for {n}.',c=>nearby(c.a,c.i).filter(warship).forEach(ship=>heal(ship,c.n)),'combat'),
-    drydock:rule('Before each combat, repair the most damaged adjacent warship for {n}.',c=>{const u=nearby(c.a,c.i).filter(warship).sort((a,b)=>(b.maxHealth-b.health)-(a.maxHealth-a.health))[0];if(u)heal(u,c.n);},'combat'),
+    drawCheapestShip:rule('Draw the lowest-cost warship from your deck. Ties go to the ship nearest the top.',c=>{
+      const cost=c.a.deck.reduce((best,id)=>cards[id].role==='Warship'?Math.min(best,cards[id].cost):best,Infinity);
+      fromPile(c.a,'deck',card=>card.role==='Warship'&&card.cost===cost,'hand');
+    }),
     careen:rule('Repair a warship for {n}. If it reaches full health, give it 2 Shield.',c=>{if(warship(c.u)){heal(c.u,c.n);if(c.u.health===c.u.maxHealth)protect(c.u,2);}}),
     escortScreen:rule('Shuffle an allied troop into your deck. Choose a warship from your deck to put into your hand. Restore commander health equal to half the chosen ship’s printed cost, rounded down.',c=>screenEscort(c.s,c.side,c.i)),
     anchorage:rule('Repair every allied warship for {n}. Each ship that actually recovered health gains 2 Shield and +1 permanent attack.',c=>c.a.units.filter(warship).forEach(u=>{if(u.health<u.maxHealth){heal(u,c.n);protect(u,2);u.attack++;}})),
@@ -1064,9 +1074,9 @@ globalThis.makeSchoolRules = function({
   cards.bulwark=unit('bulwark','Veteran Shield Wall','Infantry',9,5,8,'On arrival, heal adjacent allies for 2 and give them 2 Shield.');
   cards.generaladvance=order('generaladvance','General Advance','Grand tactic',10,'none','Fill your empty lanes with Patrol Riders. All allies gain +2 attack this round.');
   cards.lastreserve=order('lastreserve','Commit the Last Reserve','Grand tactic',10,'none','Fill your empty lanes with Marching Pikemen. Heal every ally for 3 and give each 2 Shield.');
-  cards.patrolgalley=unit('patrolgalley','Patrol Galley','Warship',4,3,5,'On arrival, heal each adjacent allied warship for 2 and give it 1 Shield this round.');
+  cards.patrolgalley=unit('patrolgalley','Patrol Galley','Warship',4,3,5,'On arrival, restore 2 commander health, or 3 if the enemy has more troops than you after this ship deploys.');
   cards.mountedescort=unit('mountedescort','Mounted Escort','Cavalry',4,4,4,'On arrival, gain 2 Shield this round if an enemy holds this lane.');
-  cards.dispatchboat=unit('dispatchboat','Dispatch Boat','Warship',5,3,4,'On arrival, draw one card if you have another warship.');
+  cards.dispatchboat=unit('dispatchboat','Dispatch Boat','Warship',5,4,5,'On arrival, draw one card if you have another warship.');
   cards.gunship=unit('gunship','Broadside Battery Ship','Warship',6,4,5,'On arrival, mark the opposing unit for 2 damage before combat.');
   cards.harborfleet=unit('harborfleet','Harbor Squadron','Warship',9,5,8,'On arrival, deploy a Panokseon to your first empty flank. Then heal each other allied warship for 3 and give it 2 Shield.');
   cards.fleetmuster=order('fleetmuster','Muster the Fleet','Grand tactic',10,'none','Summon a random warship from Yi Sun-sin’s card pool in each empty lane.');
@@ -1217,7 +1227,7 @@ globalThis.makeSchoolRules = function({
       ["focus", "The Flying Column", "Cavalry aggro", "Send scouts and horse archers into open wings for damage and extra Command. Save Parting Shot for a cavalry trade against the strongest defender.", "keshig mountedescort vedettes subutai_operation siegetrain relieftrain massedhorse generaladvance scouts horsebows subutai_operation march scouts horsebows march subutai_elite keshig mountedescort vedettes siegetrain"],
     ],
     yi:[
-      ["focus", "The Crane Wing", "Formation control", "Keep warships adjacent for Shield. Patrol Galley repairs its neighbors, while Crane Wing rebuilds the flanks. Signal the Fleet moves a ship into the center or shifts the center ship out to a flank.", "turtleship patrolgalley dispatchboat gunship yi_operation yi_elite harborfleet fleetmuster panokseon patrolgalley yi_operation turtleship panokseon yi_elite dispatchboat gunship harborfleet fleetmuster fires supply"],
+      ["focus", "The Crane Wing", "Formation control", "Keep warships adjacent for Shield. Patrol Galley restores commander health, while Crane Wing rebuilds the flanks. Signal the Fleet moves a ship into the center or shifts the center ship out to a flank.", "turtleship patrolgalley dispatchboat gunship yi_operation yi_elite harborfleet fleetmuster panokseon patrolgalley yi_operation turtleship panokseon yi_elite dispatchboat gunship harborfleet fleetmuster fires supply"],
       ["escort-fleet", "Turtle Ship Stall", "Fleet sustain", "Use Turtle Ships and Patrol Galleys to hold lanes. Dispatch Boats keep your hand stocked. Use Crane Wing to move a ship and refill the flanks.", "supply supply panokseon panokseon turtleship turtleship patrolgalley patrolgalley dispatchboat dispatchboat gunship yi_operation fires fires harborfleet rally gunship yi_elite yi_elite rally"],
     ],
     limu:[
@@ -1536,7 +1546,7 @@ globalThis.makeSchoolRules = function({
 
   function create(playerId='alexander',enemyId='hannibal',seed,deck=null,enemyDeck=null){
     const rng=seed===undefined?Math.floor(Math.random()*4294967296):Number(seed)>>>0;
-    const state={round:1,phase:'planning',winner:null,log:[],sequence:0,rng};
+    const state={round:1,phase:'planning',openingHand:true,winner:null,log:[],sequence:0,rng};
     for(const side of sides){
       const id=side==='player'?playerId:enemyId;
       if(!Object.hasOwn(commanders,id))throw Error('Unknown commander.');
@@ -1548,6 +1558,21 @@ globalThis.makeSchoolRules = function({
       draw(state,side,5);
     }
     return state;
+  }
+
+  function mulligan(state,indices){
+    if(!state.openingHand || state.round!==1 || state.phase!=='planning' || state.choice)
+      return fail('The opening hand has already been kept.');
+    const {hand,deck}=state.player;
+    if(!Array.isArray(indices) || new Set(indices).size!==indices.length || indices.length>deck.length ||
+       indices.some(i=>!Number.isInteger(i)||i<0||i>=hand.length))return fail('Choose cards from your opening hand.');
+    const slots=indices.slice().sort((a,b)=>a-b);
+    const returned=slots.map(i=>hand[i]);
+    for(const i of slots)hand[i]=deck.pop();
+    if(returned.length)state.player.deck=shuffled(state,deck.concat(returned));
+    state.openingHand=false;
+    state.log.unshift({round:1,side:'player',type:'round',text:slots.length?'You replaced '+slots.length+' opening card'+(slots.length===1?'':'s')+'.':'You kept your opening hand.'});
+    return ok([]);
   }
 
   function record(state, events, type, side, front, card, text) {
@@ -1739,7 +1764,7 @@ globalThis.makeSchoolRules = function({
         }
         break;
       }
-      case 'patrolgalley': army.units.forEach((u,i)=>{if(u&&Math.abs(front-i)===1&&cards[u.card].role==='Warship'){heal(u,2);protect(u,1);}});break;
+      case 'patrolgalley': restore(army,occupied(opponent)>occupied(army)?3:2);break;
       case 'mountedescort': if(opponent.units[front])protect(army.units[front],2);break;
       case 'outriders': if(onFlank(front))army.units[front].firstStrike=true;break;
       case 'piketrail': if(opponent.units[front])protect(army.units[front],1);break;
@@ -1938,6 +1963,7 @@ globalThis.makeSchoolRules = function({
       return fail('Choose a legal front for an affordable card during planning.');
     }
     const events = [];
+    state.openingHand=false;
     playCard(state, 'player', handIndex, front, events);
     return ok(events);
   }
@@ -2102,6 +2128,7 @@ globalThis.makeSchoolRules = function({
     if (chosen !== null && !abilityTargets(state).includes(chosen)) return fail('Choose a highlighted unit.');
     if (!abilityReady(state, 'player')) return fail('The commander ability is unavailable this round.');
     const events = [];
+    state.openingHand=false;
     activate(state, 'player', events, chosen);
     return ok(events);
   }
@@ -2224,7 +2251,8 @@ globalThis.makeSchoolRules = function({
       if(c.id==='borderhorse'&&foe)attack++;
       if(c.id==='battery'&&foe&&!foe.mark)arrival+=2;
       if(c.id==='slingers'&&friends.length&&role(foe)==='Cavalry')attack++;
-      if(['slingers','patrolgalley','panokseon'].includes(c.id))arrival+=friends.length;
+      if(['slingers','panokseon'].includes(c.id))arrival+=friends.length;
+      if(c.id==='patrolgalley')arrival+=Math.min(army.maxResolve-army.resolve,occupied(enemy)>occupied(army)+1?3:2);
       if(['rearcolumn','boudica_elite'].includes(c.id)&&empty>=2)arrival+=3;
       if(c.id==='hannibal_elite'){
         const available=flanks.filter(i=>i!==front&&!units[i]).length;
@@ -2398,6 +2426,7 @@ globalThis.makeSchoolRules = function({
   function endRound(state) {
     if (state.choice || state.phase !== 'planning') return fail('Finish your card choice before ending the round.');
     const events = [];
+    state.openingHand=false;
     if(state.round===1 && state.enemy.command>0)enemyPlan(state, events);
     if(state.phase==='over')return ok(events);
     for(const side of sides){const army=state[side];if(army.commander==='yi')army.units.forEach((u,i)=>{if(onFlank(i)&&u&&cards[u.card].role==='Warship'&&cards[army.units[center]?.card]?.role==='Warship')protect(u,1);});}
@@ -2538,7 +2567,7 @@ globalThis.makeSchoolRules = function({
 
   globalThis.BattleEngine = {
     minDeckSize, copyLimit, minUnits, limitFor, choose, access, intercepts, playCost, recruitPreview,
-    cards, commanders, armies, doctrines, starter, presets, migrateDeck, pool, validDeck, targetSide, abilityTargets, create, play, ability, endRound,
+    cards, commanders, armies, doctrines, starter, presets, migrateDeck, pool, validDeck, targetSide, abilityTargets, create, mulligan, play, ability, endRound,
     targets: (state, handIndex) => legalTargets(state, 'player', handIndex),
     canAbility: state => abilityReady(state, 'player')
   };
@@ -2996,6 +3025,9 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
             army.hand.every(id=>E.cards[id]) && army.units.length===5 && Array.isArray(army.discard);
         });
         if(valid){
+          if(parsed.openingHand===undefined)parsed.openingHand=parsed.round===1&&parsed.phase==='planning'&&parsed.sequence===0&&
+            parsed.player.command===1&&parsed.player.hand.length===5&&parsed.player.deck.length===25&&
+            !parsed.player.abilityUsed&&!parsed.player.discard.length&&parsed.log.every(entry=>entry.type==='round');
           if(parsed.run)parsed.run.deck=E.migrateDeck(parsed.run.leader,parsed.run.deck);
           if(parsed.loadouts)for(const side of sides){
             parsed.loadouts[side].cards=E.migrateDeck(parsed[side].commander,parsed.loadouts[side].cards);
@@ -3159,6 +3191,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   }
   function hands(drawnFrom = null) {
     const army = visible.player;
+    $('opening-offer').hidden=busy||!match.openingHand;
     $('hand-count').textContent = army.hand.length+'/10';
     $('army-supply').innerHTML=supplyStatus(army)+(army.concealed?' · '+concealedBadge+' · '+esc(E.cards[army.concealed.card].name)+' ('+names[army.concealed.lane]+')':'');
     $('command').innerHTML = `<span class="crystals" aria-hidden="true">${Array.from({length:army.maxCommand},(_,i)=>'<i class="'+(i<army.command?'':'spent')+'"></i>').join('')}</span><strong>${army.command}/${army.maxCommand}</strong><span class="command-word" data-rule="command" tabindex="0">Command</span>`;
@@ -3196,6 +3229,19 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     $('log').innerHTML = logMarkup(visible.log.slice(0,8));
     $('log').scrollTop = 0;
   }
+  function openingChoices(){
+    const cards=match.player.hand.map((id,i)=>{
+      const card=E.cards[id];
+      return '<label><input type="checkbox" value="'+i+'">'+cardImage(id)+'<strong>'+esc(card.name)+'</strong><small>'+card.cost+' Command</small></label>';
+    }).join('');
+    showModal('mulligan',modalHeading('Round 1','Opening hand')+'<p>Select any cards to replace. You draw their replacements before the selected cards are shuffled back into your deck.</p><div id="mulligan-cards">'+cards+'</div><div class="modal-actions"><button class="brass-btn" id="confirm-mulligan">Keep all five</button></div>');
+  }
+  document.addEventListener('change',e=>{
+    if(e.target.closest('#mulligan-cards')){
+      const count=document.querySelectorAll('#mulligan-cards input:checked').length;
+      $('confirm-mulligan').textContent=count?'Replace '+count+' card'+(count===1?'':'s'):'Keep all five';
+    }
+  });
   function selectCard(index, fromKeyboard=false) {
     if (busy || match.choice || match.phase==='over') return;
     aiming=false;
@@ -3304,7 +3350,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function guide(){
     const sections=[
       ['Start a battle','Choose Battle for a single Skirmish or a Gauntlet against all 12 commanders. Each gauntlet win advances you to a new opponent with a random preset deck. Both armies start at 30 health, with 5 cards, 1 Command and five empty lanes. The two outer lanes are the flanks.'],
-      ['Plan, then clash','Spend Command on troops, orders or your hero power. On round one you deploy first. In later rounds the opponent commits first. End Round resolves lanes from left to right. An Ambush and any bombardment marks hit before troops clash. An unopposed troop hits the enemy commander.'],
+      ['Plan, then clash','Spend Command on troops, orders or your hero power. Before your first action, Mulligan lets you replace any number of opening cards once. On round one you deploy first. In later rounds the opponent commits first. End Round resolves lanes from left to right. An Ambush and any bombardment marks hit before troops clash. An unopposed troop hits the enemy commander.'],
       ['Win the field','After combat, holding more lanes deals 2 extra damage to the enemy commander. Reduce their health to zero to win.'],
       ['Troop types','Each troop has one type, shown on its card, such as Infantry, Cavalry, Ranged or Warship. Effects that name a type apply to troops bearing that exact label. Adjacent troops occupy neighboring lanes.'],
       ['Draw and rebuild','Each new round grants one draw and one more maximum Command, up to 10. At 10 cards in hand, draws are skipped. An empty deck costs 1 health on the first attempted draw, then 2, then 3. Defeated troops and spent orders normally enter their owner’s discard pile.'],
@@ -3692,6 +3738,15 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       const army=visible[b.dataset.pile],pile=army.discard.slice().reverse();
       showModal('discard',modalHeading(E.commanders[army.commander].name,'Discard pile')+
         (pile.length?'<p>Newest first</p><ol class="pile-cards">'+pile.map(id=>{const c=E.cards[id];return `<li>${cardImage(id)}<span><strong>${esc(c.name)}</strong><small>${c.cost} Command · ${c.type==='Unit'?'Troop':c.type} · ${esc(c.role)}</small></span></li>`;}).join('')+'</ol>':'<p>This discard pile is empty.</p>'),true);
+      return;
+    }
+    if(b.id==='open-mulligan' && match.openingHand && !busy){openingChoices();return;}
+    if(b.id==='confirm-mulligan'){
+      const slots=Array.from(document.querySelectorAll('#mulligan-cards input:checked'),el=>Number(el.value));
+      const result=E.mulligan(match,slots);
+      closeModal();
+      if(result.ok){selected=null;aiming=false;visible=match;save();render();if(slots.length)fx.draw();announce(match.log[0].text);}
+      else notify(result.reason);
       return;
     }
     if(b.dataset.convene){action(()=>E.choose(match,b.dataset.convene));return;}
