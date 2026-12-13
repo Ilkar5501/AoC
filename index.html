@@ -165,7 +165,7 @@ body .site-header nav{display:flex;height:100%;gap:2.3vw}
 body .site-header nav button{display:flex;font-size:14px}
 body .header-tools{display:flex;gap:6px}
 body .header-tools button{display:grid}
-#pages{width:94%;max-width:1420px;margin:auto;padding:0 0 22px}
+#pages{width:96%;max-width:1660px;margin:auto;padding:0 0 22px}
 #pages h1{font:normal clamp(29px,3vw,42px)/1.1 var(--serif);color:#fff0cf;letter-spacing:-.04em}
 #pages button:disabled{opacity:.46}
 #pages select,#pages input,#pages button:not(.brass-btn,.inspect-plate,.line button,.lobby-menu button,.costs button,.resume,.copies button,.turn-page button){background:#172824;border:1px solid #766b51;border-radius:5px;padding:9px 13px;color:#f4e9d3;font:14px var(--sans);min-width:0}
@@ -331,6 +331,20 @@ body[data-page=home]:before{background:linear-gradient(0deg,#081410e3,transparen
 @media(max-width:380px){body .site-header nav button{font-size:11px}body .header-tools{margin-left:4px}body .header-tools button{width:22px}}
 @media(max-height:600px){#deck-side{position:static;max-height:none}#card-rows{max-height:400px}body .site-header{position:sticky;top:0;display:block}.lobby{padding:12px}.lobby .flourish{display:none}#pages .lobby h1{font-size:44px;margin-bottom:12px}.lobby-menu button{font-size:18px;padding:9px 14px}}
 
+
+/* Keep search controls aligned with the full spread without a fold behind them. */
+.pool-panel{min-width:0}
+.pool-toolbar{padding:14px 20px 6px;background:#e5d0aa;color:#362b1e;border:1px solid #9d8059;border-radius:8px;margin-bottom:10px}
+.pool-toolbar .filters{display:grid;grid-template-columns:minmax(170px,1fr) repeat(4,auto) auto auto}
+.pool-toolbar .filters>*{width:100%}
+.folio{padding:18px 20px 12px}
+.plate{max-width:260px}
+@media(min-width:931px) and (max-height:750px){.plate{max-width:260px}}
+@media(max-width:1250px){.pool-toolbar .filters{grid-template-columns:repeat(6,minmax(0,1fr))}.pool-toolbar .filters input{grid-column:1/-1;min-width:0!important}}
+@media(max-width:930px){.pool-toolbar{padding:12px}.folio{padding:16px 12px}.plate{max-width:260px}}
+@media(max-width:680px){.pool-toolbar .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.pool-toolbar .filters input{grid-column:1/-1}.pool-toolbar .costs span{flex-basis:100%}.folio{padding:12px 8px}.plates{gap:14px 8px}.plate{max-width:260px}.pool-toolbar .costs button{min-width:27px;height:32px}.copies button{min-height:32px}.pool-toolbar .filters :is(input,select,button){min-height:40px}}
+@media(orientation:landscape) and (min-width:681px) and (max-width:1000px){.editor-split{grid-template-columns:1fr}.plates{grid-template-columns:repeat(4,minmax(0,1fr))}.plate{max-width:240px}#deck-side{position:static;max-height:none}.pool-toolbar .filters{grid-template-columns:minmax(150px,1fr) repeat(4,auto) auto auto}.pool-toolbar .filters input{grid-column:auto}}
+.editor-help{font:13px/1.4 var(--sans);color:#ded6bf;margin:8px 2px 12px}
 </style>
   
   
@@ -3218,7 +3232,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       ['Win the field','After combat, holding more lanes deals 2 extra damage to the enemy commander. Reduce their health to zero to win.'],
       ['Troop types','Each troop has one type, shown on its card, such as Infantry, Cavalry, Ranged or Warship. Effects that name a type apply to troops bearing that exact label. Adjacent troops occupy neighboring lanes.'],
       ['Draw and rebuild','Each new round grants one draw and one more maximum Command, up to 10. At 10 cards in hand, draws are skipped. An empty deck costs 1 health on the first attempted draw, then 2, then 3. Defeated troops and spent orders normally enter their owner’s discard pile.'],
-      ['Build a deck','In Deck Editor, choose a commander and a preset or saved deck. Select a card to inspect it or use + and − to edit. A deck has exactly 30 cards, at least 8 troops, up to 2 copies per card and 1 of each legendary. Older saved formations remain playable.']
+      ['Build a deck','In Deck Editor, choose a commander and build a new deck or edit one of your saved decks. Select a card to inspect it or use + and − to edit. A deck has exactly 30 cards, at least 8 troops, up to 2 copies per card and 1 of each legendary. Older saved formations remain playable.']
     ];
     $('pages').innerHTML='<div class="codex"><h1>Field Guide</h1>'+
       '<div class="guide-grid">'+sections.map(([name,body])=>`<section class="guide-block"><h3>${name}</h3><p>${body}</p></section>`).join('')+
@@ -3444,13 +3458,13 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function workshop(){
     pages.innerHTML=`<div class="forge">
       <div class="editor-title"><h1>Deck Editor</h1><select id="builder-leader" aria-label="Commander">${leadersMenu(draft)}</select><select id="deck-library" aria-label="Switch deck">${activeSource?'':'<option value="">New deck</option>'}${deckMenu(draft,activeSource)}</select><button id="blank">+ New deck</button></div>
-      <div class="editor-split"><section class="folio"><div class="filters"><input type="search" id="search" placeholder="Search name or effect" aria-label="Search name or effect" value="${esc(query)}">
+      <div class="editor-split"><section class="pool-panel"><div class="pool-toolbar"><div class="filters"><input type="search" id="search" placeholder="Search name or effect" aria-label="Search name or effect" value="${esc(query)}">
         <select aria-label="Card pool" id="scope">${options([['all','All cards'],['class','Commander'],['shared','Generic']],poolScope)}</select>
         <select id="type" aria-label="Type">${options([['','All types'],['Unit','Troops'],['Order','Orders']],typeFilter)}</select>
         ${values('atk','Attack',Math.max(...Object.values(E.cards).map(c=>c.attack)))}${values('hp','Health',Math.max(...Object.values(E.cards).map(c=>c.health)))}
         <button id="legend" aria-pressed="${!!rarity}" title="Legendary only">${icon('crown')} Legendary</button><button id="clear">Reset</button></div>
-        <div class="costs"><span>Command</span>${Array.from({length:11},(_,n)=>`<button data-cost="${n}" aria-pressed="${n===costFilter}">${n||'All'}</button>`).join('')}<a href="#deck-side">Deck ↓</a></div>
-        <div class="plates" id="plates"></div><div class="turn-page"><button id="previous">‹ Prev</button><span id="page"></span><button id="next">Next ›</button></div>
+        <div class="costs"><span>Command cost</span>${Array.from({length:11},(_,n)=>`<button data-cost="${n}" aria-pressed="${n===costFilter}">${n||'All'}</button>`).join('')}<a href="#deck-side">Your deck ↓</a></div></div>
+        <p class="editor-help">Select a card for details and keyword explanations. Use + or − to edit your deck.</p><div class="folio"><div class="plates" id="plates"></div><div class="turn-page"><button id="previous">‹ Prev</button><span id="page"></span><button id="next">Next ›</button></div></div>
       </section><section id="deck-side"><div class="deck-crest">${cardImage(draft)}<div><small>${E.commanders[draft].faction}</small><h2>${E.commanders[draft].name}</h2></div></div>
         <details class="powers"><summary>${E.commanders[draft].ability.name} · ${E.commanders[draft].ability.cost} Command</summary><p>${explain(E.commanders[draft].ability.text)}</p><p><b>${E.doctrines[draft][0]}</b> · ${explain(E.doctrines[draft][1])}</p></details>
         <input id="deck-name" aria-label="Deck name" maxlength="60" value="${esc(deckName)}"><div id="totals"></div><div id="card-rows"></div>
