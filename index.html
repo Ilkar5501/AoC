@@ -1147,7 +1147,7 @@ globalThis.makeSchoolRules = function({
     subutai:[4,3,4,'Cavalry','On arrival, other cavalry facing enemies ride into available unopposed lanes, from left to right. Each cavalry troop that moves gains 1 permanent attack.',
       'Vanguard Pathfinder','Cavalry',2,2,2,'On arrival in an unopposed lane, bank 1 Command for next round.',
       'Forced Crossing',3,'ally','Move an ally to the first other lane empty on both sides. If it moves, give it +2 attack this round.'],
-    yi:[6,2,6,'Officer','On arrival, your warships cost 1 less Command for the rest of the battle, to a minimum of 1. This discount does not stack. Before each combat, repair all allied warships for 1. After Signal the Fleet moves a ship, deal 2 damage to the enemy troop opposite your center ship.',
+    yi:[6,4,6,'Officer','On arrival, your warships cost 1 less this battle (minimum 1, nonstacking). Before combat, repair all allied warships for 1. Death Effect: Leave a Last Signal. The next time Signal the Fleet moves a warship into the center facing an enemy troop, deal 2 damage to that troop.',
       'Repair Detachment','Logistics',3,1,5,'Before each combat, repair adjacent warships for 1.',
       'Beacon Relay',2,'none','Convene. Choose 1 of up to 3 warships. Add a copy to your hand. Repair the center ship for 2.'],
     limu:[5,2,6,'Infantry','Before each combat, prepare Fieldworks in this lane and its neighbors. Enemy troops facing those Fieldworks lose 1 attack this round.',
@@ -1601,7 +1601,7 @@ globalThis.makeSchoolRules = function({
 
   function create(playerId='alexander',enemyId='hannibal',seed,deck=null,enemyDeck=null){
     const rng=seed===undefined?Math.floor(Math.random()*4294967296):Number(seed)>>>0;
-    const state={round:1,phase:'planning',openingHand:true,winner:null,log:[],sequence:0,rng};
+    const state={rulesVersion:2,round:1,phase:'planning',openingHand:true,winner:null,log:[],sequence:0,rng};
     for(const side of sides){
       const id=side==='player'?playerId:enemyId;
       if(!Object.hasOwn(commanders,id))throw Error('Unknown commander.');
@@ -1659,6 +1659,7 @@ globalThis.makeSchoolRules = function({
     if (!occupant || stopsHit(occupant,amount)) return;
     occupant.health -= amount;
     if (occupant.health <= 0) {
+      if(occupant.card==='yi_legend' && !occupant.suppressed)army.lastSignals=(army.lastSignals||0)+1;
       if(army.commander==='caesar' && !army.doctrineUsed && cards[occupant.card].role==='Infantry' && army.hand.length<10){army.hand.push(occupant.card);army.doctrineUsed=true;}
       else army.discard.push(occupant.card);
       army.units[front] = null;
@@ -2044,6 +2045,9 @@ globalThis.makeSchoolRules = function({
     return (i===center||onFlank(i)) && Boolean((ship(flagship)||ship(flank)) && (!flagship||ship(flagship)) && (!flank||ship(flank)));
   }
 
+  function lastSignalTarget(army,opponent,lane){
+    return army.lastSignals>0 && onFlank(lane) && warship(army.units[lane]) && opponent.units[center];
+  }
   function fleetSignalScore(army,opponent,i){
     if(!fleetSignalLegal(army,i))return -1;
     function position(ship,lane,guard){
@@ -2059,7 +2063,7 @@ globalThis.makeSchoolRules = function({
     const swing=position(flank,center,2)+position(flagship,i,0)-position(flagship,center,0)-position(flank,i,0);
     const escort=Number(Boolean(flank))-Number(Boolean(flagship));
     const repair=opponent.units[center] && flagship && flagship.health<flagship.maxHealth?1:0;
-    const flagshipShot=onFlank(i)&&warship(flank)&&army.units.some(u=>u?.card==='yi_legend')&&opponent.units[center]?3:0;
+    const flagshipShot=lastSignalTarget(army,opponent,i)?3:0;
     return swing+escort+guardBenefit+repair+flagshipShot;
   }
 
@@ -2152,13 +2156,20 @@ globalThis.makeSchoolRules = function({
         front = chosen ?? bestFront(army.units,(u,i)=>partingShotTarget(u,opposing.units[i])?opposing.units[i].attack:-Infinity);
         army.units[front].firstStrike = true;
         break;
-      case 'yi':
+      case 'yi': {
         front = chosen ?? (fleetSignalLegal(army,center)?center:flanks.find(i=>fleetSignalLegal(army,i)));
+        const target=lastSignalTarget(army,opposing,front);
         [army.units[center],army.units[front]]=[army.units[front],army.units[center]];
         if(army.units[center])protect(army.units[center],2);
         if(onFlank(front) && opposing.units[center] && army.units[front])heal(army.units[front],1);
-        if(onFlank(front)&&warship(army.units[center])&&army.units.some(u=>u?.card==='yi_legend'&&!u.suppressed)&&opposing.units[center])harm(opposing,center,absorb(opposing.units[center],2));
+        if(target){
+          army.lastSignals--;
+          const damage=absorb(target,2);
+          harm(opposing,center,damage);
+          record(state,events,'order',side,center,'yi_legend','The fleet carries out Yi’s Last Signal. '+cards[target.card].name+' takes '+damage+' damage.');
+        }
         break;
+      }
       case 'limu':
         front = chosen ?? strongest;
         temporary(opposing.units[front],army.units[front]?.card === 'crossbow' ? -3 : -2);
@@ -3084,6 +3095,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
             army.hand.every(id=>E.cards[id]) && army.units.length===5 && Array.isArray(army.discard);
         });
         if(valid){
+          if((parsed.rulesVersion||1)<2){
+            for(const side of sides)for(const unit of parsed[side].units)if(unit?.card==='yi_legend')unit.attack+=2;
+            parsed.rulesVersion=2;
+          }
           if(parsed.openingHand===undefined)parsed.openingHand=parsed.round===1&&parsed.phase==='planning'&&parsed.sequence===0&&
             parsed.player.command===1&&parsed.player.hand.length===5&&parsed.player.deck.length===25&&
             !parsed.player.abilityUsed&&!parsed.player.discard.length&&parsed.log.every(entry=>entry.type==='round');
@@ -3153,12 +3168,14 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     suppress:'Disables the troop’s ongoing abilities, First Strike, Intercept and Superiority for the rest of this round. Its stats, Shield and effects it already resolved stay in play.',
     'concealed order':'Only you can see the Order and its lane until it triggers. You can have one set at a time. It waits until its condition is met before combat and goes to the discard pile after it resolves.',
     'field control':'After all lanes fight, the commander holding more lanes deals 2 damage to the other commander. Some commanders increase this bonus.',
+    'death effect':'Triggers when this troop is defeated on the battlefield. Returning it to hand or deck does not trigger it. Suppression prevents it.',
+    'last signal':'An order left by Yi on defeat. Each Signal the Fleet that moves a warship into the center facing an enemy troop spends one order to deal 2 damage there.',
     'on arrival':'An effect that happens when the unit is deployed.',
     adjacent:'In the next lane to the left or right. The two outer lanes are not adjacent.',
     unopposed:'There is no enemy unit in the same lane.',
     command:'Points spent on cards and commander abilities. Your normal allowance starts at 1 and grows by 1 each round, up to 10.'
   };
-  const termRe=/\b(concealed order|superiority|suppress|intercept|independent command|fire direction|volley|convene|mission|legendary|fieldworks|first strike|field control|on arrival|outnumbered|wounded|discard pile|deck|bank(?:ed)?|trap(?:s)?|deploy|unopposed|adjacent|clashes|clash|health|ambush(?:es)?|marked|marks?|shield(?! bearers)|lanes?|fronts?|flanks?|attack|command)\b/gi;
+  const termRe=/\b(concealed order|superiority|suppress|intercept|independent command|fire direction|volley|convene|mission|legendary|fieldworks|first strike|field control|on arrival|death effect|last signal|outnumbered|wounded|discard pile|deck|bank(?:ed)?|trap(?:s)?|deploy|unopposed|adjacent|clashes|clash|health|ambush(?:es)?|marked|marks?|shield(?! bearers)|lanes?|fronts?|flanks?|attack|command)\b/gi;
   function termKey(word){const s=word.toLowerCase();return ({fieldworks:'fieldworks',banked:'bank',clashes:'clash',marked:'mark',ambushes:'ambush',suppress:'suppress'})[s]||s.replace(/s$/,'');}
   function explain(text){
     return esc(text).replace(termRe,word=>`<button type="button" class="rule-term" data-rule="${termKey(word)}">${word}</button>`);
@@ -3199,7 +3216,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function supplyStatus(army){
     const mission=army.mission;
     const side=army===visible.enemy?'enemy':'player';
-    return army.deck.length+' in deck · <button class="pile-link" data-pile="'+side+'">'+army.discard.length+' in discard pile</button>'+(army.banked?' · '+army.banked+' Command banked for next refill':'')+(army.fatigue?' · Exhaustion '+army.fatigue:'')+(mission?' · '+E.cards[mission.card].name+' '+mission.progress+'/'+mission.goal:'')+(army.commander==='limu'?' · Fieldworks prepared '+(army.fieldworksBuilt||0):'');
+    return army.deck.length+' in deck · <button class="pile-link" data-pile="'+side+'">'+army.discard.length+' in discard pile</button>'+(army.lastSignals?' · <button class="rule-term" data-rule="last signal">Last Signal</button> ×'+army.lastSignals:'')+(army.banked?' · '+army.banked+' Command banked for next refill':'')+(army.fatigue?' · Exhaustion '+army.fatigue:'')+(mission?' · '+E.cards[mission.card].name+' '+mission.progress+'/'+mission.goal:'')+(army.commander==='limu'?' · Fieldworks prepared '+(army.fieldworksBuilt||0):'');
   }
   function header() {
     document.querySelector('.intro').innerHTML='<span class="short-rule"></span>'+(match.run?'Gauntlet · Battle '+(match.run.stage+1)+' of '+match.run.path.length:'Phase II · Local skirmish');
