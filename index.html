@@ -670,7 +670,7 @@ globalThis.makeSchoolRules = function({
     shields: unit('shields', 'Shield Bearers', 'Infantry', 1, 1, 3, 'Basic infantry.'),
     elephant: unit('elephant', 'War Elephant', 'War beast', 4, 4, 5, 'Deal up to 2 excess clash damage to the opposing commander.'),
     riders: unit('riders', 'Numidian Riders', 'Cavalry', 2, 2, 3, 'On arrival, deal 1 damage to the enemy commander.'),
-    sacred: unit('sacred', 'Sacred Band', 'Infantry', 3, 2, 4, 'On arrival, restore 1 commander health, or 2 if an enemy unit occupies the opposite slot.'),
+    sacred: unit('sacred', 'Sacred Band', 'Infantry', 3, 2, 5, 'On arrival, restore 1 commander health, or 2 if an enemy unit occupies the opposite slot.'),
     march: order('march', 'Forced March', 'Maneuver', 1, 'ally', 'Give an ally +2 attack for this round.'),
     guard: unit('guard', 'Reserve Guard', 'Infantry', 1, 2, 2, 'Deploy to an empty allied lane.'),
     fires: order('fires', 'Signal Fires', 'Command', 2, 'enemy', 'Mark an enemy for 2 damage before combat in its lane. Marks do not stack.'),
@@ -882,7 +882,7 @@ globalThis.makeSchoolRules = function({
     alexander:[3,2,3,'Cavalry','On arrival, adjacent troops gain first strike. If infantry and cavalry are both present, they also gain +2 attack this round.',
       'Royal Page','Cavalry',2,2,2,'On arrival, give adjacent infantry 2 Shield.',
       'Sound the Advance',3,'ally','Give an ally first strike. If it stands beside cavalry, it also gains +2 attack this round.'],
-    hannibal:[6,4,7,'Infantry','On arrival, deploy one troop from your discard pile onto each empty outer flank, newest first. They return at full health.',
+    hannibal:[6,6,6,'Infantry','On arrival, deploy one troop from your discard pile onto each empty outer flank, newest first. They return at full health.',
       'Camp Surgeon','Logistics',2,1,4,'On arrival, return the most recent troop costing 3 or less from your discard pile to your hand.',
       'Hidden Reserves',3,'lane','If this lane is empty, deploy the most recent troop costing 4 or less from your discard pile here. If occupied, give its defender 3 Shield.'],
     caesar:[5,3,4,'Infantry','On arrival, each other allied infantry gains +1 permanent attack and 2 maximum health. Heal those troops for 2.',
@@ -1979,9 +1979,17 @@ globalThis.makeSchoolRules = function({
       if(c.id==='battery'&&foe&&!foe.mark)arrival+=2;
       if(c.id==='slingers'&&friends.length&&role(foe)==='Cavalry')attack++;
       if(['slingers','patrolgalley','panokseon'].includes(c.id))arrival+=friends.length;
-      if(['rearcolumn','hannibal_elite','boudica_elite'].includes(c.id)&&empty>=2)arrival+=3;
+      if(['rearcolumn','boudica_elite'].includes(c.id)&&empty>=2)arrival+=3;
+      if(c.id==='hannibal_elite'){
+        const available=flanks.filter(i=>i!==front&&!units[i]).length;
+        const established=flanks.filter(i=>i!==front&&units[i]).length;
+        arrival+=available*3+established*1.5-(wing?5:0);
+      }
       if(id==='augustus'&&front===center)arrival+=2;
-      if(id==='hannibal'&&wing)arrival+=units[4-front]?2.8:1.2;
+      if(id==='hannibal'&&wing&&c.id!=='hannibal_elite'){
+        arrival+=units[4-front]?2.8:1.2;
+        if(!foe&&army.hand.includes('hannibal_elite')&&lanes.some(i=>!onFlank(i)&&!units[i]))arrival-=2.5;
+      }
       if(id==='yi'&&c.role==='Warship')arrival+=friends.filter(u=>role(u)==='Warship').length*1.6+(front===center?0.7:0);
       if(id==='alexander'&&friends.some(u=>[role(u),c.role].includes('Infantry')&&[role(u),c.role].includes('Cavalry')))arrival+=1.6;
       if(id==='caesar'&&c.role==='Infantry'&&foe&&!army.doctrineUsed)arrival+=1;
@@ -2197,7 +2205,7 @@ globalThis.makeSchoolRules = function({
     {owner:'augustus',preset:'Peace of the Forum',replace:'rally',card:order('actium','Battle of Actium','Tactic',6,'enemy-lane')},
     {owner:'napoleon',preset:'Corps in Reserve',replace:'rearguard',card:unit('berthier','Louis-Alexandre Berthier','Infantry',3,2,3)},
     {owner:'yi',preset:'Admiral of the Strait',replace:'volley',card:order('myeongnyang','Battle of Myeongnyang','Tactic',5,'none')},
-    {owner:'hannibal',preset:'The Crescent',replace:'piketrail',card:unit('maharbal','Maharbal','Cavalry',4,3,4)},
+    {owner:'hannibal',preset:'The Crescent',replace:'piketrail',card:unit('maharbal','Maharbal','Cavalry',4,4,4)},
     {owner:'caesar',preset:'Returning Cohorts',replace:'evacuate',card:order('eagleAtShore','The Eagle at the Shore','Tactic',6,'none')},
     {owner:'limu',preset:'The Empty Watchpost',replace:'surveyor',card:{...order('sealedMuster','Sealed Muster','Tactic',5,'ally'),concealed:true}},
     {owner:'saladin',preset:'Deny the Wells',replace:'muster',card:unit('alAdil','Al-Adil','Cavalry',4,3,5)}
