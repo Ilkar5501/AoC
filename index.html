@@ -401,7 +401,7 @@ Cut the Dispatches|7|Order|0|none|shortage|2`);
   school("boudica","Gather the Clans","Build a line of Iceni before committing the banner. A full tribal assembly can strengthen several surviving attackers at once.","spears chariots boudica_aide boudica_tactic boudica_operation","ledger rally rearcolumn supply march standardguard muster",`
 Tribal Herald|1|Infantry|1/2|empty|clanRally|1
 Gather the Clans|2|Order|0|none|clanCall|1
-Iceni Retainers|3|Infantry|2/3|empty|clanRally|1
+Iceni Retainers|3|Infantry|2/4|empty|clanRally|1
 Oath Banner|3|Order|0|none|clanRally|2
 Clan Warband|6|Infantry|3/5|empty|clanCall|1
 The Great Assembly|7|Order|0|none|clanCall|3`);
@@ -682,7 +682,7 @@ globalThis.makeSchoolRules = function({
     turtleship: unit('turtleship', 'Turtle Ship', 'Warship', 3, 2, 4, 'Receives 1 less damage in every clash.'),
     borderhorse: unit('borderhorse', 'Zhao Border Riders', 'Cavalry', 2, 2, 4, 'Gain +1 attack when deployed opposite an enemy unit.'),
     relay: order('relay', 'Relay Stations', 'Logistics', 1, 'ally', 'Give an ally 1 Shield. Restore 1 commander health, or 2 if you hold both outer flanks.'),
-    chariots: unit('chariots', 'Iceni Chariots', 'Chariotry', 3, 3, 3, 'On arrival, deal 2 damage to the enemy commander if your commander has less health.'),
+    chariots: unit('chariots', 'Iceni Chariots', 'Chariotry', 2, 3, 3, 'On arrival, deal 1 damage to the enemy commander if your commander has less health.'),
     ayyubids: unit('ayyubids', 'Ayyubid Cavalry', 'Cavalry', 3, 3, 4, 'When fighting a unit with 5 or more maximum health, deal 1 extra damage and take 1 less.'),
     agrians: unit('agrians', 'Agrianian Skirmishers', 'Skirmisher', 1, 2, 2, 'Deal +1 clash damage against a wounded unit.'),
     slingers: unit('slingers', 'Balearic Slingers', 'Ranged', 1, 1, 2, 'With an adjacent ally, deal +1 clash damage, or +2 against cavalry.'),
@@ -910,7 +910,7 @@ globalThis.makeSchoolRules = function({
       'Remount Keeper','Cavalry',3,2,4,'On arrival, return the most recent maneuver order from your discard pile to your hand.',
       'Decoy Encampment',2,'lane','Set an ambush here. If an ally holds this lane, move it to the first other open allied lane.'],
     boudica:[6,5,5,'Chariotry','On arrival, deploy up to two Iceni Spearmen or Iceni Chariots from your discard pile into empty lanes, most recent first. Each one returns with first strike.',
-      'Boar Standard Keeper','Standard',3,2,4,'On arrival, give your Iceni troops +1 permanent attack.',
+      'Boar Standard Keeper','Standard',3,2,3,'On arrival, give your Iceni troops +1 permanent attack.',
       'Oath of the Tribes',2,'none','Mission: play 2 troops after this order. Reward: deploy Iceni Chariots into up to two empty lanes.'],
     saladin:[5,2,5,'Cavalry','Before each combat, heal your most wounded troop to full. If it recovered at least 3 health, restore 3 commander health.',
       'Mounted Physician','Cavalry',3,2,4,'On arrival, heal your most wounded troop for 3.',
@@ -1536,7 +1536,7 @@ globalThis.makeSchoolRules = function({
         break;
       case 'praetorians': if (front === center) army.units[front].attack+=2; break;
       case 'borderhorse': if (opponent.units[front]) army.units[front].attack++; break;
-      case 'chariots': if (army.resolve < opponent.resolve) pressure(opponent, 2); break;
+      case 'chariots': if (army.resolve < opponent.resolve) pressure(opponent, 1); break;
     }
   }
 
