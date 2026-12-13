@@ -281,6 +281,8 @@ summary{cursor:pointer;color:#e4c890}
 .rule-copy{inset:67% 13% 10.2%;font-weight:600;line-height:1.12;text-wrap:pretty;overflow-wrap:anywhere}
 .kind{bottom:2.3%;left:24%;width:52%;height:7.6%;background:linear-gradient(#fff2cc49,transparent),var(--ink);border:.65cqw solid #b7a585;box-shadow:0 0 0 .5cqw #3c2c20;border-radius:35%/75%;font:bold 5.5cqw Georgia;color:#fff3d4;text-shadow:0 1px 2px #140f0a}
 .rare .kind{border-color:#eace8b}
+.rare.soldier .painting{outline:.65cqw solid #dbba72;outline-offset:1.2cqw}
+.rare .card-title{box-shadow:0 .6cqw 0 #d7b574}
 .rare .jewel{background:linear-gradient(125deg,#ffecaf,#dd8125 48%,#9d390c 55%,#dd9b55);width:6%;aspect-ratio:1;left:47%;top:63.5%;transform:rotate(45deg);border:.55cqw solid #422711;box-shadow:0 0 0 .45cqw #e7c899}
 .mana,.study-card .stat{height:13%;width:18%;border:1.3cqw ridge #c5bca7;box-shadow:0 0 0 .65cqw #2d2117,0 1cqw 2cqw #0009,inset -1cqw -1cqw 2cqw #0007;color:white;font:700 12cqw/1 Georgia;text-shadow:0 1px 3px #000,1px 1px 1px #000;border-radius:50%}
 .mana{top:5%;left:1%;background:radial-gradient(circle at 30% 20%,#7ccfcf,#246371 46%,#103844)}
@@ -3377,8 +3379,8 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     const [tone,d,n]=styles[theme];
     const line=['M3 0L10 8L3 16L10 24L3 32','M1 0H11V9H5V4H8M1 1V15H11V24H5V19H8M1 16V32','M6 0L11 10L1 10ZM6 12L11 22L1 22ZM6 24V32','M1 0L6 5L11 0M1 9L6 14L11 9M1 18L6 23L11 18M1 27L6 32L11 27','M6 0V32M1 6H11M1 12H11M1 20H11M1 26H11','M6 0V32M1 1L6 9L11 1M1 11L6 19L11 11M1 21L6 29L11 21','M2 0Q15 6 2 12T2 24L6 32M10 0Q-3 6 10 12T10 24','M2 0L10 6L2 12M2 10L10 16L2 22M2 20L10 26L2 32','M0 4Q7 -3 12 4M0 12Q7 5 12 12M0 20Q7 13 12 20M0 28Q7 21 12 28','M1 0V8H10V16H1V24H10V32M5 0V4H12M1 12H6V20H12','M6 32V0M1 6L6 0L11 6M1 23L6 17L11 23M1 30L6 24L11 30','M1 0Q19 8 1 16T1 32M11 0Q-7 8 11 16T11 32','M6 0L11 12L1 12L6 0M6 16L11 28L1 28ZM1 6L11 6L6 17Z'][n];
     const side=`<path d="M10 33Q22 29 34 24L25 46L20 83L26 114L11 104Z" fill="${tone}" fill-opacity=".8" stroke="#331f17"/><g fill="none" stroke="#fae4b8" stroke-width="1.5" opacity=".74"><path transform="translate(11 43) scale(.77 1.8)" d="${line}"/></g>`;
-    const wing=`<path d="M101 18C78 20 57 3 32 6L48 17L43 18L62 25L57 28L82 32L99 25Z" fill="#bdad92" stroke="#443728" stroke-width="2"/><path d="M39 9L93 24M51 19L87 26M65 27L83 29" fill="none" stroke="#65533e" stroke-width="2"/>`;
-    return `<svg class="engraved" viewBox="0 0 200 280" preserveAspectRatio="none" aria-hidden="true">${n?side+'<g transform="translate(200) scale(-1 1)">'+side+'</g>':''}${legend?wing+'<g transform="translate(200) scale(-1 1)">'+wing+'</g>':''}<g transform="translate(100 18) scale(${legend?1.28:1})"><path d="M0 -14L15 -7L13 9L0 17L-13 9L-15 -7Z" fill="${tone}" stroke="#342219" stroke-width="3"/><path d="M0 -13L14 -6L12 8L0 16L-12 8L-14 -6Z" fill="none" stroke="#e0ccaa" stroke-width="1.6"/><path transform="translate(-10 -9) scale(.85)" d="${d}" fill="none" stroke="#fff1c9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+    const crest=legend?'':`<g transform="translate(100 18)"><path d="M0 -14L15 -7L13 9L0 17L-13 9L-15 -7Z" fill="${tone}" stroke="#342219" stroke-width="3"/><path d="M0 -13L14 -6L12 8L0 16L-12 8L-14 -6Z" fill="none" stroke="#e0ccaa" stroke-width="1.6"/><path transform="translate(-10 -9) scale(.85)" d="${d}" fill="none" stroke="#fff1c9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+    return `<svg class="engraved" viewBox="0 0 200 280" preserveAspectRatio="none" aria-hidden="true">${n?side+'<g transform="translate(200) scale(-1 1)">'+side+'</g>':''}${crest}</svg>`;
   }
   function face(id){
     const c=E.cards[id],order=c.type==='Order',theme=ownerFor(id);
