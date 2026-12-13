@@ -345,6 +345,35 @@ body[data-page=home]:before{background:linear-gradient(0deg,#081410e3,transparen
 @media(max-width:680px){.pool-toolbar .filters{grid-template-columns:repeat(3,minmax(0,1fr))}.pool-toolbar .filters input{grid-column:1/-1}.pool-toolbar .costs span{flex-basis:100%}.folio{padding:12px 8px}.plates{gap:14px 8px}.plate{max-width:260px}.pool-toolbar .costs button{min-width:27px;height:32px}.copies button{min-height:32px}.pool-toolbar .filters :is(input,select,button){min-height:40px}}
 @media(orientation:landscape) and (min-width:681px) and (max-width:1000px){.editor-split{grid-template-columns:1fr}.plates{grid-template-columns:repeat(4,minmax(0,1fr))}.plate{max-width:240px}#deck-side{position:static;max-height:none}.pool-toolbar .filters{grid-template-columns:minmax(150px,1fr) repeat(4,auto) auto auto}.pool-toolbar .filters input{grid-column:auto}}
 .editor-help{font:13px/1.4 var(--sans);color:#ded6bf;margin:8px 2px 12px}
+
+body[data-page=editor] #pages{max-width:1320px}
+.forge{--deck-width:clamp(284px,24vw,320px);--editor-gap:18px}
+.editor-split{grid-template-columns:minmax(0,1fr) var(--deck-width);gap:var(--editor-gap)}
+.pool-toolbar{position:sticky;top:var(--header);z-index:10;margin-right:calc(var(--deck-width) + var(--editor-gap));padding:9px 12px 6px}
+.pool-toolbar .costs{margin:7px 0 3px}
+.pool-toolbar .filters #toggle-filters{display:none}
+.folio{padding:12px 14px 9px}
+.plate{max-width:188px}
+.plates{scroll-margin-top:calc(var(--header) + 146px)}
+@media(max-width:1100px){.forge{--deck-width:270px;--editor-gap:10px}}
+@media(max-width:1000px) and (orientation:landscape), (max-width:930px){
+  .editor-split{grid-template-columns:minmax(0,1fr)}
+  .pool-toolbar{margin-right:0}
+}
+@media(max-width:680px), (max-height:525px){
+  .pool-toolbar .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pool-toolbar .filters #search{grid-column:span 2}
+  .pool-toolbar .filters #toggle-filters{display:block}
+  .pool-toolbar .filters:has(#toggle-filters[aria-expanded=false]) > :not(#search,#toggle-filters),
+  .pool-toolbar:has(#toggle-filters[aria-expanded=false]) .costs{display:none}
+  .pool-toolbar:has(#toggle-filters[aria-expanded=true]){max-height:calc(55dvh - var(--header));overflow:auto}
+  .pool-toolbar .filters :is(input,select,button){min-height:36px}
+  .plates{scroll-margin-top:calc(var(--header) + 60px)}
+  .pool-panel:target{scroll-margin-top:calc(var(--header) + 64px)}
+}
+.editor-help a{display:none;color:var(--brass);white-space:nowrap}
+@media(max-width:1000px) and (orientation:landscape), (max-width:930px){.editor-help a{display:inline}}
+.pool-toolbar .costs a{display:none}
 </style>
   
   
@@ -3306,7 +3335,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   const presets=Object.fromEntries(leaders.map(id=>[id,E.presets(id)]));
   const last=library(),initial=last.decks.find(d=>d.id===last.last);
   let mine=initial?.leader||'alexander',mineId=initial?.id||'school-0',enemy='hannibal',enemyId='school-0',mode='skirmish';
-  let activeSource='',page=0,atk='',hp='',rarity='',extras=[],lastEditor=false;
+  let activeSource='',page=0,atk='',hp='',rarity='',extras=[],lastEditor=false,filtersOpen=false;
   const titleFor=d=>d.name+(d.id==='field'?' (Classic)':'');
   const options=(items,value)=>items.map(([k,v])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(v)}</option>`).join('');
   const leadersMenu=id=>options(leaders.map(k=>[k,E.commanders[k].name]),id);
@@ -3458,13 +3487,15 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function workshop(){
     pages.innerHTML=`<div class="forge">
       <div class="editor-title"><h1>Deck Editor</h1><select id="builder-leader" aria-label="Commander">${leadersMenu(draft)}</select><select id="deck-library" aria-label="Switch deck">${activeSource?'':'<option value="">New deck</option>'}${deckMenu(draft,activeSource)}</select><button id="blank">+ New deck</button></div>
-      <div class="editor-split"><section class="pool-panel"><div class="pool-toolbar"><div class="filters"><input type="search" id="search" placeholder="Search name or effect" aria-label="Search name or effect" value="${esc(query)}">
+      <div class="pool-toolbar"><div class="filters"><input type="search" id="search" placeholder="Search name or effect" aria-label="Search name or effect" value="${esc(query)}">
+        <button id="toggle-filters" aria-expanded="${filtersOpen}">Filters</button>
         <select aria-label="Card pool" id="scope">${options([['all','All cards'],['class','Commander'],['shared','Generic']],poolScope)}</select>
         <select id="type" aria-label="Type">${options([['','All types'],['Unit','Troops'],['Order','Orders']],typeFilter)}</select>
         ${values('atk','Attack',Math.max(...Object.values(E.cards).map(c=>c.attack)))}${values('hp','Health',Math.max(...Object.values(E.cards).map(c=>c.health)))}
         <button id="legend" aria-pressed="${!!rarity}" title="Legendary only">${icon('crown')} Legendary</button><button id="clear">Reset</button></div>
         <div class="costs"><span>Command cost</span>${Array.from({length:11},(_,n)=>`<button data-cost="${n}" aria-pressed="${n===costFilter}">${n||'All'}</button>`).join('')}<a href="#deck-side">Your deck ↓</a></div></div>
-        <p class="editor-help">Select a card for details and keyword explanations. Use + or − to edit your deck.</p><div class="folio"><div class="plates" id="plates"></div><div class="turn-page"><button id="previous">‹ Prev</button><span id="page"></span><button id="next">Next ›</button></div></div>
+      <div class="editor-split"><section class="pool-panel">
+        <p class="editor-help">Select a card for details and keyword explanations. Use + or − to edit your deck. <a href="#deck-side">Your deck ↓</a></p><div class="folio"><div class="plates" id="plates"></div><div class="turn-page"><button id="previous">‹ Prev</button><span id="page"></span><button id="next">Next ›</button></div></div>
       </section><section id="deck-side"><div class="deck-crest">${cardImage(draft)}<div><small>${E.commanders[draft].faction}</small><h2>${E.commanders[draft].name}</h2></div></div>
         <details class="powers"><summary>${E.commanders[draft].ability.name} · ${E.commanders[draft].ability.cost} Command</summary><p>${explain(E.commanders[draft].ability.text)}</p><p><b>${E.doctrines[draft][0]}</b> · ${explain(E.doctrines[draft][1])}</p></details>
         <input id="deck-name" aria-label="Deck name" maxlength="60" value="${esc(deckName)}"><div id="totals"></div><div id="card-rows"></div>
@@ -3540,7 +3571,15 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       renderPool();
     }
     else if(b.id==='legend'){rarity=!rarity;page=0;b.setAttribute('aria-pressed',rarity);renderPool();}
-    else if(b.id==='clear'){resetFilters();workshop();}
+    else if(b.id==='toggle-filters'){filtersOpen=!filtersOpen;b.setAttribute('aria-expanded',filtersOpen);}
+    else if(b.id==='clear'){
+      resetFilters();
+      $('search').value='';$('scope').value='all';
+      for(const id of ['type','atk','hp'])$(id).value='';
+      $('legend').setAttribute('aria-pressed','false');
+      for(const el of pages.querySelectorAll('[data-cost]'))el.setAttribute('aria-pressed',el.dataset.cost==='0');
+      renderPool();
+    }
     else return false;return true;
   }
   pages.addEventListener('change',e=>{
