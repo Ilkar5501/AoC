@@ -60,6 +60,14 @@
 #convene button:hover,#convene button:focus-visible{border-color:#ffdc8e;background:#314942}#convene img{width:100%;height:100px;object-fit:cover}
 #convene strong{font:600 16px Georgia,serif}#convene small{line-height:1.4}.enemy-deck{flex-wrap:wrap}.enemy-deck small{flex-basis:100%;text-align:right}
 #convene.fleet-choice>div{max-height:45vh;overflow:auto;scrollbar-width:thin}
+#convene .choice-reveal{animation:council-reveal .48s cubic-bezier(.2,.75,.2,1) backwards;animation-delay:calc(var(--choice-index) * 90ms);transform-origin:center bottom}
+@keyframes council-reveal{from{opacity:0;transform:translateY(22px) scale(.88) rotate(-3deg);filter:brightness(1.8)}to{opacity:1;transform:translateY(0) scale(1) rotate(0);filter:brightness(1)}}
+.wc-tile{border:2px ridge #a68c55;box-shadow:inset 0 0 0 2px #342d1d,0 2px 5px #0005}
+.wc-face:before{content:'';position:absolute;inset:4px;z-index:2;border:1px solid #e1c27e66;pointer-events:none}
+.wc-feature{border:3px ridge #ae945d;box-shadow:inset 0 0 0 3px #34291b}
+.wc-feature img{animation:portrait-breathe 8s ease-in-out infinite alternate}
+@keyframes portrait-breathe{from{transform:scale(1)}to{transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){#convene .choice-reveal,.wc-feature img{animation:none}}
 @media(max-width:680px){.formation,.front-divider{width:99%}.front-slot{width:94%;height:clamp(78px,18vw,115px)}.front-divider span{font-size:8px}.field-card .unit-name{font-size:9px}.field-card .stats{font-size:10px}.enemy-deck small{display:none}#convene{padding:8px}#convene img{height:70px}}
 
 .legendary-seal{display:grid;place-items:center;width:20px;height:22px;top:0;right:6px;font-size:14px;background:linear-gradient(100deg,#61401f,#ac8245 48%,#694624);clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);filter:drop-shadow(0 1px 1px #18140e)}
@@ -377,12 +385,12 @@ Pavise Company|3|Infantry|2/5|empty|watchWall|1
 Hold the Parapet|3|Order|0|lane|holdWall|2
 Border Captain|5|Ranged|3/6|empty|watchWall|2
 Fortress Relief|7|Order|0|lane|fortressRelief|4`);
-  school("limu","The Empty Watchpost","Set a concealed Order before combat. Wait for the Signal reinforces an empty lane and Sealed Muster reinforces both sides of a contested ally.","crossbow limu_aide limu_operation borderhorse limu_tactic","surveyor volley courier fires rearguard supply vedettes",`
+  school("limu","The Empty Watchpost","Set a concealed Order before combat. Wait for the Signal reinforces an empty lane, while Sealed Muster finds Fieldworks cards.","crossbow limu_aide limu_operation borderhorse limu_tactic","surveyor volley courier fires rearguard supply vedettes",`
 Silent Lookouts|1|Ranged|1/2|empty|picket|1
 Empty Watchpost|2|Order|0|lane|reservePost|2
-Signal Crossbows|3|Ranged|2/4|empty|picket|2
+Signal Crossbows|3|Ranged|2/4|empty|signalCrossbows|2
 Wait for the Signal|3|Order|0|empty|signalReserve|3
-Zhao Countermarch|6|Infantry|4/7|empty|countermarch|2
+Zhao Countermarch|6|Infantry|5/6|empty|countermarch|2
 Break Cover|7|Order|0|lane|intercept|5`);
   school("genghis","The False Withdrawal","Return exposed riders to hand. Leave an Ambush behind and redeploy the same rider for its arrival effect.","withdraw ambuscade keshig genghis_tactic genghis_elite","muster march supply outriders relay mountedescort shields",`
 Remount Scout|1|Cavalry|1/2|empty|trace|1
@@ -434,7 +442,7 @@ Battle of the Springs|3|Order|0|enemy|pursueColumn|0`);
 /* Commander card rules. Text and resolution are paired so strength changes update both. */
 globalThis.makeSchoolRules = function({
   cards,lanes,flanks,center,draw,heal,healMost,protect,mark,temporary,pressure,restore,harm,absorb,
-  arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane
+  arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane,convene
 }){
   const rule=(text,apply,timing='play')=>({text,apply,timing});
   const isFoot=u=>u&&cards[u.card].role==='Infantry';
@@ -491,13 +499,7 @@ globalThis.makeSchoolRules = function({
       deployFromDeck(c,c.i,card=>card.cost<=3);
       if(c.a.units[c.i])fieldworks(c.a,c.i);
     },'reveal'),
-    sealedMuster:rule('Concealed Order. Choose an allied troop’s lane. Before combat, when troops on both sides occupy that lane, deploy the next troop costing 3 or less from your deck in each empty allied lane beside it. Each new troop gains 1 Shield.',c=>{
-      for(const lane of [c.i-1,c.i+1]){
-        if(!empty(c.a,lane))continue;
-        deployFromDeck(c,lane,card=>card.cost<=3);
-        if(c.a.units[lane])protect(c.a.units[lane],1);
-      }
-    },'reveal'),
+    sealedMuster:rule('Convene two cards that mention Fieldworks. Choose one to add to your hand.',c=>convene(c.s,c.side,card=>/\bfieldworks\b/i.test(card.text),2)),
     hospitalEscort:rule('Heal your most wounded troop for {n}. This troop has Intercept.',c=>healMost(c.a,c.n)),
     shadowColumn:rule('Choose an enemy troop. Suppress it this round if it has no adjacent allies. Otherwise, it loses {n} attack this round.',c=>{
       if(!nearby(c.b,c.i).length)c.v.suppressed=true;
@@ -606,6 +608,7 @@ globalThis.makeSchoolRules = function({
     }),
     holdWall:rule('If this lane already has Fieldworks, deal {n} damage to the enemy here. Otherwise prepare Fieldworks here and in adjacent lanes.',c=>{if(c.a.fieldworks?.[c.i])shoot(c.b,c.i,c.n);else lanes.filter(i=>Math.abs(c.i-i)<=1).forEach(i=>fieldworks(c.a,i));}),
     picket:rule('Each enemy in an adjacent lane with no allied troop opposite it loses {n} attack this round.',c=>lanes.filter(i=>Math.abs(c.i-i)===1&&c.b.units[i]&&!c.a.units[i]).forEach(i=>temporary(c.b.units[i],-c.n))),
+    signalCrossbows:rule('Each enemy in an adjacent lane with no allied troop opposite it loses {n} attack this round. If your commander ability has been used, refresh it once per round.',c=>{lanes.filter(i=>Math.abs(c.i-i)===1&&c.b.units[i]&&!c.a.units[i]).forEach(i=>temporary(c.b.units[i],-c.n));if(c.a.abilityUsed&&c.a.signalResetRound!==c.s.round){c.a.abilityUsed=false;c.a.signalResetRound=c.s.round;}}),
     countermarch:rule('Prepare Fieldworks in this troop’s lane. Enemy troops in neighboring lanes lose {n} attack this round.',c=>{
       fieldworks(c.a,c.i);nearby(c.b,c.i).forEach(u=>temporary(u,-c.n));
     }),
@@ -692,7 +695,7 @@ globalThis.makeSchoolRules = function({
     battery: unit('battery', 'Horse Artillery', 'Artillery', 2, 2, 3, 'On arrival, mark the opposing unit for 1 damage before combat in its lane.'),
     scouts: unit('scouts', 'Advance Scouts', 'Cavalry', 1, 2, 2, 'On arrival at an outer flank, gain 1 Shield this round. Deal 1 extra damage to the enemy commander there if unopposed.'),
     panokseon: unit('panokseon', 'Panokseon', 'Warship', 2, 2, 3, 'On arrival, give each other allied warship 1 Shield for this round.'),
-    crossbow: unit('crossbow', 'Zhao Crossbowmen', 'Ranged', 2, 2, 3, 'Deal +2 clash damage against units with 5+ maximum health.'),
+    crossbow: unit('crossbow', 'Zhao Crossbowmen', 'Ranged', 2, 2, 3, 'Deal +2 clash damage against troops with 5 or more attack or maximum health.'),
     keshig: unit('keshig', 'Keshig Guard', 'Cavalry', 3, 3, 5, 'Deal +2 clash damage with adjacent allied cavalry.'),
     spears: unit('spears', 'Iceni Spearmen', 'Infantry', 1, 2, 2, 'Deal +1 clash damage while your commander has less health than the enemy commander.'),
     footbow: unit('footbow', 'Ayyubid Foot Archers', 'Ranged', 1, 2, 2, 'On arrival, restore 2 health to adjacent allied cavalry.')
@@ -802,13 +805,15 @@ globalThis.makeSchoolRules = function({
     const target = id==='hannibal' ? 'enemy-lane' : ['napoleon','yi','subutai','limu','genghis'].includes(id) ? 'lane' : ['caesar','saladin'].includes(id) ? 'ally' : 'none';
     cards[operationId(id)] = order(operationId(id),name,'Grand tactic',cost,target,text);
     const base = cards[armies[id].line[0]];
-    const price = {hannibal:5,napoleon:8,yi:8,augustus:7}[id] || 6;
+    const price = {hannibal:5,napoleon:8,yi:8,augustus:7,limu:5}[id] || 6;
     cards[id+'_elite'] = unit(id+'_elite',eliteFormations[id][0],base.role,price,base.attack+(id==='scipio'?3:2),base.health+3,eliteFormations[id][1]);
   }
   // Keep elite health independent of the base troops’ balance changes.
   cards.augustus_elite.health=8;
   cards.scipio_elite.health=8;
   cards.boudica_elite.health=7;
+  cards.limu_elite.attack=5;
+  cards.limu_elite.health=5;
   cards.yi_elite.attack=7;
   cards.yi_elite.health=7;
   cards.withdraw = order('withdraw','Feigned Retreat','Maneuver',1,'ally','Return an allied unit to your hand. Leave an ambush in its lane for this round.');
@@ -1122,10 +1127,10 @@ globalThis.makeSchoolRules = function({
     army.units[lane]=null;
     return true;
   }
-  function convene(state,side,accept){
+  function convene(state,side,accept,count=3){
     const army=state[side];
     if(army.hand.length>=10)return;
-    const options=shuffled(state,pool(army.commander).filter(id=>accept(cards[id]))).slice(0,3);
+    const options=shuffled(state,pool(army.commander).filter(id=>accept(cards[id]))).slice(0,count);
     if(!options.length)return;
     if(side==='player'){state.choice=options;return;}
     const affordable=Math.min(10,Math.max(army.command,army.maxCommand+1));
@@ -1900,7 +1905,7 @@ globalThis.makeSchoolRules = function({
           case 'phalanx':
           case 'keshig': if (neighbors.some(u => cards[u.card].role === 'Cavalry')) value += attacker.card === 'keshig' ? 2 : 1; break;
           case 'triarii': if (cards[defender.card].role === 'Cavalry') value += 2; break;
-          case 'crossbow': if (defender.maxHealth>=5) value += 2; break;
+          case 'crossbow': if (defender.maxHealth>=5 || defender.attack>=5) value += 2; break;
           case 'ayyubids': if (defender.maxHealth>=5) value++; break;
           case 'spears': if (state[side].resolve < state[foe(side)].resolve) value++; break;
         }
@@ -1979,7 +1984,7 @@ globalThis.makeSchoolRules = function({
       if(c.id==='mountedescort'&&foe)health+=2;
       if(c.id==='triarii'&&role(foe)==='Cavalry')attack+=2;
       if(['keshig','phalanx'].includes(c.id)&&friends.some(u=>role(u)==='Cavalry'))attack+=c.id==='keshig'?2:1;
-      if(c.id==='crossbow'&&foe?.maxHealth>=5)attack+=2;
+      if(c.id==='crossbow'&&foe&&(foe.maxHealth>=5||foe.attack>=5))attack+=2;
       if(c.id==='ayyubids'&&foe?.maxHealth>=5){attack++;health++;}
       if(c.id==='footbow')arrival+=friends.reduce((n,u)=>n+(role(u)==='Cavalry'?Math.min(2,u.maxHealth-u.health):0),0);
       if(c.id==='legion'||c.id==='eagle')arrival+=friends.filter(u=>c.id==='eagle'||u.health<u.maxHealth).length;
@@ -2206,7 +2211,7 @@ globalThis.makeSchoolRules = function({
 
   if(typeof module!=='undefined' && module.exports){require('./schools.js');require('./school-rules.js');}
   const schools=globalThis.CommandSchools;
-  const schoolRules=globalThis.makeSchoolRules({cards,lanes,flanks,center,draw,heal,healMost,protect,mark,temporary,pressure,restore,harm,absorb,arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane});
+  const schoolRules=globalThis.makeSchoolRules({cards,lanes,flanks,center,draw,heal,healMost,protect,mark,temporary,pressure,restore,harm,absorb,arrived,revive,fromPile,fieldworks,cavalry,warship,isTroop,screenEscort,shiftRight,nextLane,convene});
   const campaignLegends=[
     {owner:'alexander',preset:'Hammer Wing',replace:'guard',card:unit('bucephalus','Bucephalus','Cavalry',2,2,2)},
     {owner:'augustus',preset:'Imperial Treasury',replace:'courier',card:unit('agrippa','Marcus Agrippa','Infantry',4,3,4)},
@@ -2215,7 +2220,7 @@ globalThis.makeSchoolRules = function({
     {owner:'yi',preset:'Admiral of the Strait',replace:'volley',card:order('myeongnyang','Battle of Myeongnyang','Tactic',5,'none')},
     {owner:'hannibal',preset:'The Crescent',replace:'piketrail',card:unit('maharbal','Maharbal','Cavalry',4,4,4)},
     {owner:'caesar',preset:'Returning Cohorts',replace:'evacuate',card:order('eagleAtShore','The Eagle at the Shore','Tactic',6,'none')},
-    {owner:'limu',preset:'The Empty Watchpost',replace:'surveyor',card:{...order('sealedMuster','Sealed Muster','Tactic',5,'ally'),concealed:true}},
+    {owner:'limu',preset:'The Empty Watchpost',replace:'surveyor',card:unit('sealedMuster','Sealed Muster','Infantry',2,2,2)},
     {owner:'saladin',preset:'Deny the Wells',replace:'muster',card:unit('alAdil','Al-Adil','Cavalry',4,3,5)}
   ].map(({owner,preset,replace,card})=>{
     const id=card.id, text=schoolRules[id].text;
@@ -2710,6 +2715,10 @@ globalThis.makeSchoolRules = function({
         const sides=['player','enemy'];
         for(const side of sides){
           const army=parsed[side];
+          if(army.concealed?.card==='sealedMuster'){
+            (army.hand.length<10?army.hand:army.discard).push('sealedMuster');
+            delete army.concealed;
+          }
           for(const zone of ['hand','deck','discard']){
             if(Array.isArray(army[zone]))army[zone]=army[zone].map(id=>id==='footbattery'?'pioneers':id);
           }
@@ -2900,13 +2909,17 @@ globalThis.makeSchoolRules = function({
   function logMarkup(items) {
     return items.map(item=>`<div class="log-row ${item.side||'neutral'}"><span class="log-symbol">${icon(logIcons[item.type]||'banner')}</span><div><span class="log-round">Round ${fmtRound(item.round)}</span><div class="log-copy">${esc(item.text)}</div></div></div>`).join('');
   }
+  let previousChoiceKey='';
   function render(drawnFrom = null) {
     header(); formations(); commander(); hands(drawnFrom);
     const options=!busy&&visible.choice;
     const fleet=visible.choiceSource==='fleet';
+    const choiceKey=options?options.join('|')+'|'+(fleet?'fleet':'convene'):'';
+    const revealChoice=Boolean(choiceKey&&choiceKey!==previousChoiceKey);
+    previousChoiceKey=choiceKey;
     $('convene').hidden=!options;
     $('convene').classList.toggle('fleet-choice',fleet);
-    $('convene').innerHTML=options?(fleet?'<h2>Escort Screen</h2><p>Choose a warship from your deck.</p>':'<h2>Convene</h2><p>Choose one card to add to your hand.</p>')+'<div>'+options.map(id=>{const c=E.cards[id];return `<button data-convene="${id}">${cardImage(id)}<strong>${c.cost} ◆ ${c.name}</strong><small>${c.type==='Unit'?c.attack+'/'+c.health+' · ':''}${fleet?'Restore '+Math.floor(c.cost/2)+' commander health.':c.text}</small></button>`;}).join('')+'</div>':'';
+    $('convene').innerHTML=options?(fleet?'<h2>Escort Screen</h2><p>Choose a warship from your deck.</p>':'<h2>Convene</h2><p>Choose one card to add to your hand.</p>')+'<div>'+options.map((id,i)=>{const c=E.cards[id];return `<button class="${revealChoice?'choice-reveal ':''}${c.legendary?'legendary-frame':''}" style="--choice-index:${i}" data-convene="${id}">${cardImage(id)}<strong>${c.cost} ◆ ${c.name}</strong><small>${c.type==='Unit'?c.attack+'/'+c.health+' · ':''}${fleet?'Restore '+Math.floor(c.cost/2)+' commander health.':c.text}</small></button>`;}).join('')+'</div>':'';
     if(options){
       $('hint').textContent=fleet?'Choose a warship from your deck.':'Choose a card from your council.';
       $('convene').querySelector('button')?.focus({preventScroll:true});
