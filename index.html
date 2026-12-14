@@ -1582,7 +1582,9 @@ globalThis.makeSchoolRules = function({
           if(state.choice)state.pendingTutors=(state.pendingTutors||0)+1;
           else{state.choice=[...new Set(army.deck)];state.choiceSource='tutor';}
         }else{
-          const needs=army.commander==='caesar'?['war_counsellor','imperial_battery','command_herald']:
+          const needs=army.commander==='caesar'?[
+            ...(army.abilityDiscount?[]:['war_counsellor']),'imperial_battery','command_herald','command_runner','renew_orders'
+          ]:
             army.commander==='subutai'?['elephant_master','surus','war_counsellor']:['war_counsellor','envoy'];
           const pick=needs.find(card=>army.deck.includes(card))||army.deck.at(-1);
           fromPile(army,'deck',card=>card.id===pick,'hand');
@@ -2564,7 +2566,16 @@ globalThis.makeSchoolRules = function({
           }
           break;
         case 'limu': if(v)score=Math.min(v.attack,u?.card==='crossbow'?3:2)+(u&&u.health<=v.attack&&u.health>v.attack-2?4:1);break;
-        case 'caesar': if(u)score=2+u.attack*.4+(v&&u.health<=v.attack&&u.health+1>v.attack?5:0);break;
+        case 'caesar':
+          if(u){
+            score=2+u.attack*.4+(v&&u.health<=v.attack&&u.health+1>v.attack?5:0);
+            if(caesarAntonyDeck(army)&&v){
+              const attack=u.attack, health=u.health+(u.guard||0);
+              if(attack<v.health+(v.guard||0)&&attack+1>=v.health+(v.guard||0))score+=3;
+              if(u.card==='imperial_battery'&&health===v.attack)score+=5;
+            }
+          }
+          break;
         case 'saladin': if(u)score=1+Math.min(1,hurt)*2+(v&&v.attack>=u.health&&v.attack<u.health+3?5:0)-(u.guard||0);break;
         case 'scipio':
           if(u&&v){
@@ -2585,18 +2596,89 @@ globalThis.makeSchoolRules = function({
     return best;
   }
 
+  const caesarAntonyDeck=army=>army.commander==='caesar'&&army.singleton&&unique(army,'imperial_battery');
+  const caesarRefreshes={command_runner:1,command_herald:2,renew_orders:1};
+
+  function caesarBurst(state,power){
+    const army=state.enemy;
+    const antony=army.units.filter(u=>u?.card==='imperial_battery'&&!u.suppressed).length;
+    const antonyIndex=army.hand.indexOf('imperial_battery');
+    const cost=abilityCost(army), damagePerUse=5*(antony||1);
+    const usesToWin=Math.ceil(state.player.resolve/damagePerUse);
+    let deploy=null;
+    if(!antony){
+      for(const front of legalTargets(state,'enemy',antonyIndex)){
+        const survival=(state.player.units[front]?.attack||0)<cards.imperial_battery.health;
+        const score=scoreCard(state,antonyIndex,front)+(survival?4:0);
+        if(!deploy||score>deploy.score)deploy={index:antonyIndex,front,score};
+      }
+      if(!deploy)return null;
+    }
+    const budget=army.command-(deploy?playCost(army,cards.imperial_battery,antonyIndex):0);
+    const available=(army.extraAbilityUses||0)+Number(!army.abilityUsed);
+    const multiplier=army.units.some(u=>u?.card==='chronicler'&&!u.suppressed)&&unique(army,'chronicler')?2:1;
+    const refreshes=Object.entries(caesarRefreshes).flatMap(([id,uses])=>{
+      const index=army.hand.indexOf(id);
+      const front=id==='renew_orders'?-1:legalTargets(state,'enemy',index)[0];
+      if(index<0||front===undefined)return [];
+      return [{id,index,front,cost:playCost(army,cards[id],index),uses:uses*(id==='renew_orders'?1:multiplier)}];
+    });
+    const openLanes=army.units.filter(u=>!u).length-Number(Boolean(deploy));
+    let best=null;
+    // The three refresh cards fit in at most eight combinations.
+    for(let mask=0;mask<2**refreshes.length;mask++){
+      const selected=refreshes.filter((_,i)=>mask&(1<<i));
+      if(selected.filter(card=>card.front>=0).length>openLanes)continue;
+      const setupCost=selected.reduce((total,card)=>total+card.cost,0);
+      if(setupCost>budget)continue;
+      const uses=Math.min(usesToWin,available+selected.reduce((total,card)=>total+card.uses,0),
+        cost?Math.floor((budget-setupCost)/cost):Infinity);
+      if(uses<1||(deploy&&uses<2&&uses<usesToWin))continue;
+      const score=uses>=usesToWin?100:2+uses*7;
+      if(best&&(score<best.score||(score===best.score&&setupCost>=best.setupCost)))continue;
+      const refresh=selected.find(card=>card.front>=0)||selected.find(card=>army.abilityUsed);
+      const action=deploy||refresh||((power?.score??-1)>0?{...power,ability:true}:null);
+      if(action)best={...action,score,setupCost};
+    }
+    if(best?.front>=0&&best.index!==antonyIndex&&!best.ability){
+      for(const front of legalTargets(state,'enemy',best.index)){
+        if(scoreCard(state,best.index,front)>scoreCard(state,best.index,best.front))best.front=front;
+      }
+    }
+    return best;
+  }
+
   function enemyPlan(state,events){
     const army=state.enemy;
+    const antonyDeck=caesarAntonyDeck(army);
     while(state.phase==='planning'&&(army.command>0||abilityReady(state,'enemy'))){
       const power=abilityReady(state,'enemy')?powerChoice(state):null;
       let best=power?{...power,ability:true}:null;
+      const burst=antonyDeck?caesarBurst(state,power):null;
+      const exposed=antonyDeck?state.player.units.reduce((total,u,i)=>total+(u&&!army.units[i]?Math.max(0,u.attack):0),0):0;
+      const awaitingAntony=antonyDeck&&(army.hand.includes('imperial_battery')||army.deck.includes('imperial_battery'));
+      const reserveLanes=antonyDeck&&army.abilityDiscount&&army.hand.includes('imperial_battery')&&state.round>=7
+        ? 1+Number(army.hand.includes('command_herald')||army.hand.includes('command_runner')):0;
       army.hand.forEach((card,index)=>{
         if(army.hand.indexOf(card)!==index && playCost(army,cards[card],army.hand.indexOf(card))===playCost(army,cards[card],index))return;
         for(const front of legalTargets(state,'enemy',index)){
-          const score=scoreCard(state,index,front);
+          let score=scoreCard(state,index,front);
+          if(antonyDeck){
+            const attacker=state.player.units[front];
+            const blocks=attacker&&cards[card].type==='Unit';
+            const urgent=exposed>0&&exposed+2>=army.resolve;
+            if(urgent&&blocks)score+=14+Math.max(0,attacker.attack);
+            if(card==='envoy'&&unique(army,card))score+=urgent?24:Math.min(exposed,6);
+            if(card==='war_counsellor'&&!army.abilityDiscount&&unique(army,card))score+=10;
+            if(card==='zhang_liang'&&army.deck.length&&army.hand.length<=10)score+=7;
+            if(awaitingAntony&&(caesarRefreshes[card]||card==='imperial_battery')&&!(urgent&&blocks))continue;
+            if(reserveLanes&&lanes.length-occupied(army)<=reserveLanes&&cards[card].type==='Unit'
+              &&!(blocks||card==='envoy'||card==='war_counsellor'))continue;
+          }
           if(!best||score>best.score)best={index,front,score};
         }
       });
+      if(burst&&(!best||burst.score>=best.score))best=burst;
       if(!best||best.score<=0)break;
       if(best.ability)activate(state,'enemy',events,best.front);
       else playCard(state,'enemy',best.index,best.front,events);
