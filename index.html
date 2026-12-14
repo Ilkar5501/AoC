@@ -615,7 +615,7 @@ Empty Watchpost|2|Order|0|lane|reservePost|2
 Signal Crossbows|3|Ranged|2/4|empty|signalCrossbows|2
 Wait for the Signal|3|Order|0|empty|signalReserve|3
 Zhao Countermarch|6|Infantry|5/6|empty|countermarch|2
-Break Cover|9|Order|0|lane|intercept|5`);
+Break Cover|8|Order|0|lane|intercept|5`);
   school("genghis","The False Withdrawal","Return an exposed troop to hand. Leave an Ambush behind and redeploy that troop for its arrival effect.","withdraw ambuscade keshig genghis_tactic genghis_elite","muster march supply outriders relay mountedescort shields",`
 Remount Scout|1|Cavalry|1/2|empty|trace|1
 Leave the Saddles|2|Order|0|ally|feint|1
@@ -1027,7 +1027,7 @@ globalThis.makeSchoolRules = function({
     }
   };
 
-  const doctrines = {"alexander":["Combined Arms","Infantry and cavalry together deal 1 extra damage to the enemy commander when you win field control."],"hannibal":["Encirclement","Occupy both flanks to deal 1 extra damage to the enemy commander when you win field control."],"caesar":["Cohort Reserves","The first fallen allied infantry each round returns to hand if space permits."],"augustus":["War Chest","After combat, bank up to 1 unspent Command into the next round, or up to 2 if you end combat holding fewer lanes than your opponent."],"scipio":["Relief in Line","Deploy over a wounded ally to rotate it to the bottom of your deck. The first replacement each round gains +1 attack and 2 Shield."],"napoleon":["Spotting Battery","While Horse Artillery holds a lane, your marks deal 1 extra damage and ignore 1 Shield."],"subutai":["Deep Raid","Your first unopposed cavalry attack each round earns 1 extra Command next round."],"yi":["Mutual Escort","Before combat, each allied warship on a flank gains 1 Shield if a warship holds the center."],"limu":["Prepared Ground","Your first deployment facing an enemy each round marks it for 1 damage."],"genghis":["Captured Intelligence","Your ambushes deal 3 damage. Your first ambush kill each round draws one card."],"boudica":["Blood Oath","The first time you summon Iceni Spearmen each round, give all your Iceni troops +1 attack this round."],"saladin":["Field Hospital","Your first allied-target order that can heal a wounded ally restores 2 health to your most wounded unit each round."]};
+  const doctrines = {"alexander":["Combined Arms","Infantry and cavalry together deal 1 extra damage to the enemy commander when you win field control."],"hannibal":["Encirclement","Occupy both flanks to deal 1 extra damage to the enemy commander when you win field control."],"caesar":["Cohort Reserves","The first allied infantry defeated each round returns to your hand if there is room. It costs 1 more Command while in hand."],"augustus":["War Chest","After combat, bank up to 1 unspent Command into the next round, or up to 2 if you end combat holding fewer lanes than your opponent."],"scipio":["Relief in Line","Deploy over a wounded ally to rotate it to the bottom of your deck. The first replacement each round gains +1 attack and 2 Shield."],"napoleon":["Spotting Battery","While Horse Artillery holds a lane, your marks deal 1 extra damage and ignore 1 Shield."],"subutai":["Deep Raid","Your first unopposed cavalry attack each round earns 1 extra Command next round."],"yi":["Mutual Escort","Before combat, each allied warship on a flank gains 1 Shield if a warship holds the center."],"limu":["Prepared Ground","Your first deployment facing an enemy each round marks it for 1 damage."],"genghis":["Captured Intelligence","Your ambushes deal 3 damage. Your first ambush kill each round draws one card."],"boudica":["Blood Oath","The first time you summon Iceni Spearmen each round, give your Iceni troops costing (3) or less +1 attack this round."],"saladin":["Field Hospital","Your first allied-target order that can heal a wounded ally restores 2 health to your most wounded unit each round."]};
   const operations = [["alexander","Hammer and Anvil","cavalry",6,"If you have cavalry, deploy a Macedonian Phalanx in your first empty lane. Allied cavalry gain first strike and other allies gain 2 Shield this round."],["hannibal","Closing the Ring","elephant",6,"Choose an enemy lane. Your outer units each deal their attack to the unit there. If you chose center and it is then empty, deal 3 damage to the enemy commander."],["caesar","Veteran Rotation","legion",5,"Raise an ally to at least 4 attack and 6 maximum health permanently. Heal it to full."],["augustus","Imperial Treasury","praetorians",5,"If you already hold center, move the nearest unit costing 7 or more to the top of your deck. Bank 2 Command for next round and deploy Auxiliary Bowmen to empty lanes."],["scipio","Second Line","triarii",5,"Withdraw each wounded ally to hand. Fill your empty lanes with fresh Triarii."],["napoleon","Grand Reserve","oldguard",8,"Choose a lane. If its unit is wounded, return it to hand (or move it to your discard pile if your hand is full). Deploy Old Guard in empty lanes. All allied Old Guard gain 1 permanent attack."],["subutai","Wide Envelopment","horsebows",6,"Choose a lane to hold and give its cavalry first strike this round. Swap the leftmost and rightmost of your other lanes. Each allied cavalry then hits the enemy opposite for up to 2 damage. If unopposed, it deals its full attack to the enemy commander instead."],["yi","Crane Wing","panokseon",7,"Choose a flank to swap with the center, or choose center to stay put. Swap only warships or empty lanes. Deploy Panokseon to empty flanks. Allied warships gain 2 Shield and +1 attack this round."],["limu","Frontier Ambuscade","crossbow",5,"Prepare Fieldworks in one lane of your choice. Give your units facing enemies first strike this round."],["genghis","Sever the Supply Line","relay",5,"Choose a lane. Set an ambush there if you have no unit there. The enemy receives 2 less Command next round."],["boudica","Tribal Assembly","spears",7,"Return the most recent Iceni Spearmen or Iceni Chariots from your discard pile to your first empty lane. Fill remaining empty lanes with Iceni Spearmen. Allied Iceni gain 2 attack this round."],["saladin","Relief of the Vanguard","ayyubids",7,"Fully heal an ally. Deploy Ayyubid Cavalry to the first empty lane and give it, the target, and the target’s neighbors 2 Shield this round."]];
   const eliteFormations = {
     alexander:['Royal Foot Companions','On arrival, give allied cavalry +2 attack this round. In the next round, if this unit survives, adjacent cavalry gain 2 Shield before combat.'],
@@ -1317,7 +1317,7 @@ globalThis.makeSchoolRules = function({
   const iceni=c=>c.tribal||['spears','chariots'].includes(c.id);
   const cavalry=u=>u&&cards[u.card].role==='Cavalry';
   const warship=u=>u&&cards[u.card].role==='Warship';
-  const playCost=(army,card)=>army.fleetDiscount&&card.role==='Warship'?Math.max(1,card.cost-1):card.cost;
+  const playCost=(army,card,index)=>(army.fleetDiscount&&card.role==='Warship'?Math.max(1,card.cost-1):card.cost)+(army.handSurcharges?.[index]||0);
   const intercepts=u=>u&&!u.suppressed&&cards[u.card].schoolEffect==='hospitalEscort';
   function revive(state,side,front,accept){
     const army=state[side];
@@ -1340,6 +1340,7 @@ globalThis.makeSchoolRules = function({
     const index=army.hand.indexOf(id);
     if(index<0||cards[id]?.role!=='Warship'||!target)return null;
     army.discard.push(army.hand.splice(index,1)[0]);
+    army.handSurcharges?.splice(index,1);
     const damage=absorb(target,cards.yi_s1_0.n);
     harm(enemy,lane,damage);
     return 'Sounding Boat discards '+cards[id].name+' and hits '+cards[target.card].name+' for '+damage+'.';
@@ -1662,7 +1663,7 @@ globalThis.makeSchoolRules = function({
     occupant.health -= amount;
     if (occupant.health <= 0) {
       if(occupant.card==='yi_legend' && !occupant.suppressed)army.lastSignals=1;
-      if(army.commander==='caesar' && !army.doctrineUsed && cards[occupant.card].role==='Infantry' && army.hand.length<10){army.hand.push(occupant.card);army.doctrineUsed=true;}
+      if(army.commander==='caesar' && !army.doctrineUsed && cards[occupant.card].role==='Infantry' && army.hand.length<10){army.hand.push(occupant.card);(army.handSurcharges??=[])[army.hand.length-1]=1;army.doctrineUsed=true;}
       else army.discard.push(occupant.card);
       army.units[front] = null;
     }
@@ -1767,7 +1768,7 @@ globalThis.makeSchoolRules = function({
     const rotated=Boolean(army.units[front]);
     if(rotated)army.deck.unshift(army.units[front].card);
     army.units[front] = makeUnit(state, card);
-    if(army.commander==='boudica' && card==='spears' && !army.doctrineUsed){army.doctrineUsed=true;army.units.filter(u=>u&&iceni(cards[u.card])).forEach(u=>temporary(u,1));}
+    if(army.commander==='boudica' && card==='spears' && !army.doctrineUsed){army.doctrineUsed=true;army.units.filter(u=>u&&iceni(cards[u.card])&&cards[u.card].cost<=3).forEach(u=>temporary(u,1));}
     if(followUpEffects[card])army.units[front].followUpRound=state.round+1;
     if(rotated && army.commander==='scipio' && !army.doctrineUsed){army.units[front].attack++;protect(army.units[front],2);army.doctrineUsed=true;}
     if(army.commander==='limu'&&!army.doctrineUsed && opponent.units[front]){mark(opponent.units[front],1);army.doctrineUsed=true;}
@@ -1865,7 +1866,7 @@ globalThis.makeSchoolRules = function({
   function legalTargets(state, side, handIndex) {
     const army = state[side];
     const card = cards[army.hand[handIndex]];
-    if (state.choice || state.phase !== 'planning' || !Number.isInteger(handIndex) || !card || army.command < playCost(army,card)) return [];
+    if (state.choice || state.phase !== 'planning' || !Number.isInteger(handIndex) || !card || army.command < playCost(army,card,handIndex)) return [];
     if(card.mission && army.mission)return [];
     const effect=card.schoolEffect;
     if(card.concealed){
@@ -1919,8 +1920,10 @@ globalThis.makeSchoolRules = function({
     const opposing = state[foe(side)];
     const cardId = army.hand[handIndex];
     const card = cards[cardId];
+    const cost=playCost(army,card,handIndex);
     army.hand.splice(handIndex, 1);
-    army.command -= playCost(army,card);
+    army.handSurcharges?.splice(handIndex,1);
+    army.command -= cost;
     if (card.type === 'Unit') {
       arrived(state, side, cardId, front);
       record(state, events, 'deploy', side, front, cardId, 'The ' + fronts[front] + ' gains ' + card.name + '.');
@@ -2481,7 +2484,7 @@ globalThis.makeSchoolRules = function({
       const power=abilityReady(state,'enemy')?powerChoice(state):null;
       let best=power?{...power,ability:true}:null;
       army.hand.forEach((card,index)=>{
-        if(army.hand.indexOf(card)!==index)return;
+        if(army.hand.indexOf(card)!==index && playCost(army,cards[card],army.hand.indexOf(card))===playCost(army,cards[card],index))return;
         for(const front of legalTargets(state,'enemy',index)){
           const score=scoreCard(state,index,front);
           if(!best||score>best.score)best={index,front,score};
@@ -3179,12 +3182,13 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     'on arrival':'An effect that happens when the unit is deployed.',
     adjacent:'In the next lane to the left or right. The two outer lanes are not adjacent.',
     unopposed:'There is no enemy unit in the same lane.',
+    'cost 3':'A printed Command cost of 3.',
     command:'Points spent on cards and commander abilities. Your normal allowance starts at 1 and grows by 1 each round, up to 10.'
   };
   const termRe=/\b(concealed order|superiority|suppress|intercept|independent command|fire direction|volley|convene|mission|legendary|fieldworks|first strike|field control|on arrival|death effect|last signal|outnumbered|wounded|discard pile|deck|bank(?:ed)?|trap(?:s)?|deploy|unopposed|adjacent|clashes|clash|health|ambush(?:es)?|marked|marks?|shield(?! bearers)|lanes?|fronts?|flanks?|attack|command)\b/gi;
   function termKey(word){const s=word.toLowerCase();return ({fieldworks:'fieldworks',banked:'bank',clashes:'clash',marked:'mark',ambushes:'ambush',suppress:'suppress'})[s]||s.replace(/s$/,'');}
   function explain(text){
-    return esc(text).replace(termRe,word=>`<button type="button" class="rule-term" data-rule="${termKey(word)}">${word}</button>`);
+    return esc(text).replace(termRe,word=>`<button type="button" class="rule-term" data-rule="${termKey(word)}">${word}</button>`).replace(/\(3\)/g,'<button type="button" class="rule-term" data-rule="cost 3">(3)</button>');
   }
   const help=document.createElement('div');
   help.id='rule-help';help.setAttribute('role','tooltip');help.hidden=true;
@@ -3253,7 +3257,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   }
   function handMarkup(id, index, drawnFrom) {
     const card = E.cards[id];
-    const cost=E.playCost(visible.player,card);
+    const cost=E.playCost(visible.player,card,index);
     const description = `${card.name}, ${cost} Command. ${card.text}`;
     return `<button class="hand-card ${card.legendary?'legendary-frame':''} ${card.type.toLowerCase()}${index===selected?' selected':''}${visible.player.command<cost?' unaffordable':''}" data-hand="${index}" ${drawnFrom!==null&&index>=drawnFrom?'data-drawn':''} draggable="${!busy&&visible.phase==='planning'}" aria-label="${esc(description)}" aria-pressed="${index===selected}" title="${esc(description)}">${cardImage(id)}${card.legendary?'<i class="legendary-seal" aria-hidden="true">✦</i>':''}<span class="cost">${cost}</span><span class="hand-details"><span class="card-kicker">${card.legendary?'Legendary · ':''}${card.type==='Order'?'Order':card.role}</span><strong>${card.name}</strong><span class="card-foot">${card.type==='Order'?`<span class="order-label">${icon('scroll')}${card.role}</span>`:powerStats(card.attack,card.health)}</span></span></button>`;
   }
@@ -3453,7 +3457,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function inspectCard(id,index=null,unit=null) {
     const card=E.cards[id];
     const playable=index!==null&&!busy&&E.targets(match,index).length>0;
-    const cost=index===null?card.cost:E.playCost(match.player,card);
+    const cost=index===null?card.cost:E.playCost(match.player,card,index);
     const reason=!playable&&index!==null?(match.player.command<cost?'Requires '+cost+' Command.':'No valid target this round.'):'';
     showModal('inspect',`<div class="inspect ${card.legendary?'legendary-inspect':''}"><div class="model">${face(id)}</div><div>${modalHeading((card.legendary?'Legendary · ':'')+(card.type==='Unit'?'Troop':card.type)+' · '+card.role,card.name)}<p>${cost} Command${cost!==card.cost?' · printed cost '+card.cost:''}</p>${card.type==='Unit'?powerStats(unit?.attack??card.attack,unit?.health??card.health,unit&&unit.health<unit.maxHealth):''}${unit?'<p>Current attack and health · printed '+card.attack+'/'+card.health+'</p>':''}<p>${explain(card.text)}</p>${index!==null?recruitDetails(id):''}${unit?troopTraits(unit).map(([,label])=>'<p>'+explain(label)+'</p>').join(''):''}${unit?.followUpRound?'<p>Follow-up pending in round '+unit.followUpRound+'.</p>':''}${unit?.guard?`<p>Shield · ${unit.guard} damage protection remaining. Expires at round end.</p>`:''}${unit?.mark?`<p>Bombardment · ${unit.mark} incoming damage at resolution.</p>`:''}${reason?'<p style="margin-top:10px">'+reason+'</p>':''}<div class="modal-actions">${playable?`<button class="brass-btn" data-play-inspected="${index}">${card.target==='none'?'Issue Order':'Select Card'}</button>`:'<button class="ghost-btn" data-dismiss>Return to Battle</button>'}</div></div></div>`,true);
   }
