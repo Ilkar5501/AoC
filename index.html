@@ -389,6 +389,14 @@ body[data-page=editor] #pages{max-width:1320px}
 #tutorial-coach span{font:600 12px var(--sans);color:#e7c784}
 #tutorial-coach h2{font-size:22px;margin:2px 0 4px}
 #tutorial-coach p{margin:0;font-size:14px;line-height:1.4}
+#tutorial-coach button{float:right;margin:0 0 6px 12px}
+.lesson-menu{max-width:860px;margin:0 auto;padding:24px 0}
+.lesson-menu>p{margin:0 0 20px;color:#c7cbbd}
+.lesson-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lesson-list article{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px;padding:16px;border:1px solid #6f674f;border-radius:7px;background:#192a24}
+.lesson-list h2{font-size:23px;margin:0 0 5px}
+.lesson-list p{margin:0;color:#d1d5c8;line-height:1.4}
+@media(max-width:600px) and (orientation:portrait){.lesson-list{grid-template-columns:1fr}}
 #battle [data-lesson-target]{outline:2px solid #f8d68c;outline-offset:2px}
 @media(max-width:650px) and (orientation:portrait){
   #tutorial-coach{position:sticky;top:var(--header);z-index:8}
@@ -1328,11 +1336,29 @@ globalThis.makeSchoolRules = function({
     const singletonTools=id==='caesar'?['war_counsellor','chronicler','zhang_liang','renew_orders','command_runner','command_herald','imperial_battery']:
       id==='subutai'?['war_counsellor','chronicler','zhang_liang','renew_orders','command_runner','command_herald','elephant_master','surus']:[];
     const single=[...new Set([id+'_legend','envoy','standard',...singletonTools,id+'_aide',id+'_tactic',commanders[id].signature,id+'_operation',id+'_elite',...starter(id),...pool(id)])].filter(c=>pool(id).includes(c)).slice(0,30);
+    if(id==='caesar'){
+      const attrition={caesar_s0_1:'rearguard',caesar_s0_3:'relieftrain',caesar_s0_5:'piketrail'};
+      for(const [index,card] of single.entries())single[index]=attrition[card]||card;
+    }
     const experiments={
       subutai:{id:'jebe-expedition',name:'Jebe’s Expedition',style:'Mixed formation',plan:'Trade with cavalry early, then use Jebe or the Four Hounds to break the enemy line. Ashoka and relay troops support additional commander ability uses.',cards:'subutai_legend subutai_aide subutai_tactic subutai_aide subutai_tactic muster courier elephant_master shields command_herald subutai_elite command_runner scouts horsebows keshig horsebows keshig relay supply supply outriders war_counsellor mountedescort subutai_operation subutai_operation subutai_elite surus march relay march'.split(' ')},
       genghis:{id:'scout-relay',name:'Scout Relay',style:'Ambush and mobility',plan:'Use Ashoka and messengers to gain extra scouting opportunities. Set ambushes and withdraw troops to trade efficiently.',cards:'genghis_legend renew_orders genghis_tactic genghis_aide genghis_tactic muster courier council shields guard scouts scouts horsebows horsebows keshig keshig relay relay withdraw withdraw war_counsellor command_runner ambuscade genghis_operation genghis_elite genghis_elite command_herald march mountedescort ambuscade'.split(' ')}
     };
-    return [...lists,{id:'independent',name:'Unique Assembly',style:'Singleton',plan:'Include one copy of each card to activate their Unique effects.',cards:single},
+    const singletonPlans={
+      alexander:'Hold the line with infantry, then bring cavalry beside it to turn on combined-arms bonuses. Use Coalition Standard to keep both troop types alive for a decisive attack.',
+      hannibal:'Trade troops while keeping room on the flanks. Punic Vanguard rebuilds the wings and Closing the Ring punishes troops left opposite a strong Carthaginian line.',
+      caesar:'Play Ashoka early and keep the infantry trading with Cohort Reserves and Veteran Rotation. Save The Peace Envoy for a heavy push. Use Mark Antony to finish a weakened commander, or recover him from the discard pile with Recover the Wounded.',
+      augustus:'Defend the center with Praetorian Guard and save spare Command. Turn the extra Command into a wider board with Imperial Treasury, then keep the pressure on with heavier Roman troops.',
+      scipio:'Rotate wounded infantry into the deck, then force enemy blockers out of position. Use Second Line to rebuild and let cavalry take the open lanes.',
+      napoleon:'Mark enemy troops with Signal Fires and Horse Artillery. Follow with concentrated artillery while rebuilding lost infantry with Grand Reserve.',
+      subutai:'Build attack lanes with mobile cavalry. Use Zhang Liang to find Jebe or a supporting card, then leave space for the Four Hounds to break through a defended lane.',
+      yi:'Anchor the center with a warship and use Shield and repairs to keep your fleet afloat. Build enough surviving ships for Admiral’s Flagship or Crane Wing to swing the battle.',
+      limu:'Use durable Zhao units to contest lanes and Fieldworks to improve trades. Break Cover and Fortress Relief rebuild the line from the deck after the enemy commits.',
+      genghis:'Bait enemy troops into lanes you can ambush, then preserve your riders by retreating. Disrupt enemy Command with Sever the Supply Line once you can exploit the weaker round.',
+      boudica:'Keep early Iceni pressure on open lanes. Trade troops to prepare your recovery cards, then refill the board with Tribal Assembly.',
+      saladin:'Deploy early blockers and use recovery to keep your line intact. Use Mounted Screen to separate a key enemy, then punish it with Deny the Wells.'
+    };
+    return [...lists,{id:'independent',name:'Unique Assembly',style:'Singleton',plan:singletonPlans[id],cards:single},
       {id:'field',name:commanderDecks[id][0],style:'Classic formation',plan:commanderDecks[id][2],cards:classicStarter(id)},...veteranPresets(id),...(experiments[id]?[experiments[id]]:[])]
       .filter(deck=>!(id==='alexander'&&deck.id==='focus')&&!(id==='limu'&&deck.id==='field'))
       .map(deck=>({...deck,cards:(optimizedPresets[id+':'+deck.id]||deck.cards).slice()}));
@@ -1583,7 +1609,9 @@ globalThis.makeSchoolRules = function({
           else{state.choice=[...new Set(army.deck)];state.choiceSource='tutor';}
         }else{
           const needs=army.commander==='caesar'?[
-            ...(army.abilityDiscount?[]:['war_counsellor']),'imperial_battery','command_herald','command_runner','renew_orders'
+            ...(army.abilityDiscount?[]:['war_counsellor']),
+            ...(enemy.units.filter(u=>u?.attack>=3).length>=2?['envoy']:[]),
+            'imperial_battery','command_herald','command_runner','renew_orders'
           ]:
             army.commander==='subutai'?['elephant_master','surus','war_counsellor']:['war_counsellor','envoy'];
           const pick=needs.find(card=>army.deck.includes(card))||army.deck.at(-1);
@@ -2634,7 +2662,7 @@ globalThis.makeSchoolRules = function({
       const uses=Math.min(usesToWin,available+selected.reduce((total,card)=>total+card.uses,0),
         cost?Math.floor((budget-setupCost)/cost):Infinity);
       if(uses<1||(deploy&&uses<2&&uses<usesToWin))continue;
-      const score=uses>=usesToWin?100:2+uses*7;
+      const score=uses>=usesToWin?100:3+uses*4+(antony?3:0);
       if(best&&(score<best.score||(score===best.score&&setupCost>=best.setupCost)))continue;
       const refresh=selected.find(card=>card.front>=0)||selected.find(card=>army.abilityUsed);
       const action=deploy||refresh||((power?.score??-1)>0?{...power,ability:true}:null);
@@ -2656,24 +2684,33 @@ globalThis.makeSchoolRules = function({
       let best=power?{...power,ability:true}:null;
       const burst=antonyDeck?caesarBurst(state,power):null;
       const exposed=antonyDeck?state.player.units.reduce((total,u,i)=>total+(u&&!army.units[i]?Math.max(0,u.attack):0),0):0;
-      const awaitingAntony=antonyDeck&&(army.hand.includes('imperial_battery')||army.deck.includes('imperial_battery'));
-      const reserveLanes=antonyDeck&&army.abilityDiscount&&army.hand.includes('imperial_battery')&&state.round>=7
-        ? 1+Number(army.hand.includes('command_herald')||army.hand.includes('command_runner')):0;
+      const urgent=exposed>0&&exposed+2>=army.resolve;
+      const awaitingAntony=antonyDeck&&!army.units.some(u=>u?.card==='imperial_battery')&&
+        (army.hand.includes('imperial_battery')||army.deck.includes('imperial_battery')||army.discard.includes('imperial_battery'));
+      const lastFallen=antonyDeck&&army.discard.findLast(id=>isTroop(cards[id]));
       army.hand.forEach((card,index)=>{
         if(army.hand.indexOf(card)!==index && playCost(army,cards[card],army.hand.indexOf(card))===playCost(army,cards[card],index))return;
         for(const front of legalTargets(state,'enemy',index)){
           let score=scoreCard(state,index,front);
           if(antonyDeck){
-            const attacker=state.player.units[front];
-            const blocks=attacker&&cards[card].type==='Unit';
-            const urgent=exposed>0&&exposed+2>=army.resolve;
+            const attacker=state.player.units[front], unit=cards[card];
+            const blocks=attacker&&unit.type==='Unit';
             if(urgent&&blocks)score+=14+Math.max(0,attacker.attack);
-            if(card==='envoy'&&unique(army,card))score+=urgent?24:Math.min(exposed,6);
-            if(card==='war_counsellor'&&!army.abilityDiscount&&unique(army,card))score+=10;
-            if(card==='zhang_liang'&&army.deck.length&&army.hand.length<=10)score+=7;
-            if(awaitingAntony&&(caesarRefreshes[card]||card==='imperial_battery')&&!(urgent&&blocks))continue;
-            if(reserveLanes&&lanes.length-occupied(army)<=reserveLanes&&cards[card].type==='Unit'
-              &&!(blocks||card==='envoy'||card==='war_counsellor'))continue;
+            if(blocks&&unit.role==='Infantry')score+=2;
+            if(card==='envoy'&&unique(army,card)){
+              const saved=state.player.units.filter((foe,i)=>foe?.attack>0&&army.units[i]&&
+                foe.attack>=army.units[i].health+(army.units[i].guard||0)).length;
+              const healing=Math.min(army.maxResolve-army.resolve,occupied(state.player));
+              score=urgent?35:score-7+Math.min(exposed,9)+saved*4+healing;
+            }
+            if(card==='war_counsellor'&&!army.abilityDiscount&&unique(army,card))score+=8;
+            if(card==='zhang_liang'&&army.deck.length)score+=army.abilityDiscount?2:5;
+            if(card==='evacuate'&&lastFallen==='imperial_battery')score+=8;
+            if(card==='imperial_battery'&&attacker&&attacker.attack>=unit.health)score-=5;
+            if(awaitingAntony&&caesarRefreshes[card]&&!(urgent&&blocks)){
+              if(!blocks)continue;
+              score-=5;
+            }
           }
           if(!best||score>best.score)best={index,front,score};
         }
@@ -3372,7 +3409,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     write(portraitKey,JSON.stringify(data));
   }
   const save = () => {
-    if(match.lesson!==undefined){write(tutorialKey,JSON.stringify(match));return;}
+    if(match.lesson!==undefined){write(tutorialSaveKey(tutorialId()),JSON.stringify(match));return;}
     recordVictory();write(archiveKey, JSON.stringify(match));
   };
   const logIcons = {deploy:'banner',order:'scroll',ability:'sun',clash:'swords',pressure:'sword',round:'hourglass',result:'laurel'};
@@ -3564,6 +3601,9 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     $('convene').classList.toggle('tutor-choice',tutor);
     $('convene').innerHTML=options?'<h2>'+(cannon?'Sounding Boat':fleet?'Escort Screen':tutor?'Zhang Liang':'Convene')+'</h2><p>'+esc(instruction)+'</p>'+'<div>'+options.map((id,i)=>{const c=E.cards[id];return `<button class="${revealChoice?'choice-reveal ':''}${c.legendary?'legendary-frame':''}" style="--choice-index:${i}" data-convene="${id}">${cardImage(id)}<strong>${c.cost} ◆ ${c.name}</strong><small>${c.type==='Unit'?c.attack+'/'+c.health+' · ':''}${fleet?'Restore '+Math.floor(c.cost/2)+' commander health.':c.text}</small></button>`;}).join('')+'</div>'+(cannon?'<button class="ghost-btn" id="hold-fire">Hold fire</button>':''):'';
     if(options){
+      if(match.lesson!==undefined&&lessonStep()?.choice){
+        $('convene').querySelector(`[data-convene="${lessonStep().choice}"]`)?.setAttribute('data-lesson-target','');
+      }
       $('hint').textContent=instruction;
       $('convene').querySelector('button')?.focus({preventScroll:true});
     }
@@ -3657,7 +3697,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       }
       announce(finished.text);
       if (busy) beginEvent();
-      else if (match.phase==='over') resultModal();
+      else if (match.phase==='over'||(match.lesson!==undefined&&lessonComplete())) resultModal();
     }
     if (busy) frameTime-=delta;
   }
@@ -3699,7 +3739,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       ['Draw and rebuild','Each new round grants one draw and one more maximum Command, up to 10. At 10 cards in hand, draws are skipped. An empty deck costs 1 health on the first attempted draw, then 2, then 3. Defeated troops and spent orders normally enter their owner’s discard pile.'],
       ['Build a deck','In Deck Editor, choose a commander and build a new deck or edit one of your saved decks. Select a card to inspect it or use + and − to edit. A deck has exactly 30 cards, at least 8 troops, up to 2 copies per card and 1 of each legendary. Older saved formations remain playable.']
     ];
-    $('pages').innerHTML='<div class="codex"><h1>Field Guide</h1><button class="ghost-btn" data-tutorial="start">Play the tutorial</button>'+
+    $('pages').innerHTML='<div class="codex"><h1>Field Guide</h1><button class="ghost-btn" data-view="learn">Learn to play</button>'+
       '<div class="guide-grid">'+sections.map(([name,body])=>`<section class="guide-block"><h3>${name}</h3><p>${body}</p></section>`).join('')+
       '</div><details class="guide-glossary" open><summary>Keyword glossary</summary><div class="rule-index">'+
       Object.keys(definitions).sort().map(term=>`<div><strong>${term}</strong><span>${definitions[term]}</span></div>`).join('')+
@@ -3767,9 +3807,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     $('deck-library').focus();
     notify('Deleted '+record.name+'.');
   }
-  const leaders=Object.keys(E.commanders), pages=$('pages');
-  const tutorialKey='ages.study.tutorial.v1';
-  const lessons=[
+  const basicsSteps=[
     {action:'guard', lane:2, title:'Deploy a troop', hint:'Select Reserve Guard in your hand, then choose your Center lane. It costs your 1 Command and will face the enemy Shield Bearers.'},
     {action:'end', title:'Resolve your first clash', hint:'Select End Round. Troops directly opposite each other strike at the same time. The sword shows attack and the heart shows remaining health.'},
     {action:'guard', lane:0, title:'Threaten an open lane', hint:'You drew a Reserve Guard and refilled to 2 Command. Deploy it on your Left flank so it can attack the enemy commander.'},
@@ -3778,53 +3816,142 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     {action:'march', lane:0, title:'Issue an order', hint:'Select Forced March and choose the Guard on your Left flank. This order gives it +2 attack for the round and takes no lane of its own.'},
     {action:'end', title:'Finish the battle', hint:'Select End Round. Your Guard’s attack and field-control damage are enough to bring the opposing commander to 0 health.'}
   ];
+  const tutorials={
+    basics:{
+      title:'Battle basics', summary:'Spend Command, deploy troops, issue an order, and win a battle.',
+      takeaway:'Block an opposing attack with a troop in the same lane, or attack the enemy commander from an open lane. Holding more lanes after combat also deals commander damage.',
+      hand:['guard'], deck:['guard','march','guard'], enemies:[[2,'shields']], enemyHealth:8,
+      steps:basicsSteps
+    },
+    trading:{
+      title:'Trading troops', summary:'Use an order to win a clash and keep your blocker alive.',
+      takeaway:'Both troops normally strike together, so extra attack can win the trade without preventing the return hit. Healing afterward can keep your survivor useful.',
+      hand:['march','rally'], deck:['guard','piketrail'], allies:[[2,'shields']], enemies:[[2,'guard']],
+      steps:[
+        {action:'march',lane:2,title:'Turn a block into a trade',hint:'Your 1-attack Shield Bearers face a 2-health Reserve Guard. Give the Shield Bearers +2 attack with Forced March so they can defeat it.'},
+        {action:'end',title:'Watch both troops hit',hint:'End the round. Your Shield Bearers defeat the Guard and take 2 damage in return.'},
+        {action:'rally',lane:2,title:'Keep the survivor on the field',hint:'Play Rally the Line on the wounded Shield Bearers. They gain 1 attack for the round and recover 1 health.'}
+      ]
+    },
+    missions:{
+      title:'Missions', summary:'Start a mission, track progress across three rounds, and earn its reward.',
+      takeaway:'Provision the Army counts your first troop played from hand each round. Completing it draws two cards and restores three commander health.',
+      hand:['ledger','guard'], deck:['march','shields','guard','guard'], command:2, health:24,
+      steps:[
+        {action:'ledger',lane:-1,title:'Start Provision the Army',hint:'Select Provision the Army and choose Play Order. Its mission tracks the first troop you play from hand in each of three different rounds.'},
+        {action:'guard',lane:2,title:'Make your first deployment',hint:'Play Reserve Guard in the Center lane to advance the mission to 1 of 3.'},
+        {action:'end',title:'Advance to the next round',hint:'End the round. Another troop played this round would not advance this mission.'},
+        {action:'guard',lane:0,title:'Add a second round of progress',hint:'Play the newly drawn Reserve Guard on your Left flank.'},
+        {action:'end',title:'Prepare the final deployment',hint:'End the round to draw your third Reserve Guard.'},
+        {action:'guard',lane:4,title:'Claim the mission reward',hint:'Play Reserve Guard on the Right flank. The completed mission automatically draws two cards and restores 3 health to your commander.'}
+      ]
+    },
+    singleton:{
+      title:'Singleton decks', summary:'Use a deck with no duplicates to search for exactly the card you need.',
+      takeaway:'Zhang Liang checks the entire starting deck and draws your chosen card from it. A generated card during battle does not change your starting deck.',
+      commander:'caesar', hand:['zhang_liang'], deck:['guard','evacuate','envoy'], command:9, health:24,
+      enemies:[[0,'elephant'],[2,'elephant'],[4,'elephant']],
+      steps:[
+        {action:'zhang_liang',lane:1,title:'Activate a singleton payoff',hint:'Deploy Zhang Liang in your Left line. With no duplicate cards in your starting deck, he lets you draw any card still in your deck.'},
+        {action:'choose',choice:'envoy',title:'Find the right answer',hint:'Choose The Peace Envoy. The enemy has three War Elephants ready to attack.'},
+        {action:'envoy',lane:2,title:'Stop the enemy push',hint:'Deploy The Peace Envoy in the Center. Its arrival sets each enemy troop’s attack to 0 for the round and restores 1 commander health per enemy troop.'}
+      ]
+    },
+    abilities:{
+      title:'Targeted commander abilities', summary:'Practice an ability that changes the formation and protects a troop.',
+      takeaway:'Signal the Fleet can move a warship into the center to meet an attack and add Shield. Shield absorbs damage before health and expires at the end of the round.',
+      commander:'yi', hand:[], deck:['panokseon','guard'], allies:[[0,'turtleship']], enemies:[[2,'elephant']],
+      steps:[
+        {action:'ability',lane:0,title:'Signal the Fleet',hint:'Select Use ability, then choose the Turtle Ship on your Left flank. It moves into the Center lane and gains 2 Shield.'},
+        {action:'end',title:'Absorb the attack',hint:'End the round. Turtle Ship blocks the War Elephant, with its own damage reduction and the temporary Shield softening the hit.'}
+      ]
+    },
+    convene:{
+      title:'Convene', summary:'Choose one card from a selection and add a copy to your hand.',
+      takeaway:'Convene generates one copy of the card you choose. The other choices disappear and your deck stays the same size.',
+      hand:['council'], deck:['piketrail','march','guard'], command:2,
+      steps:[
+        {action:'council',lane:-1,title:'Call the council',hint:'Select Council of Officers and play the order. It offers up to three eligible troops.'},
+        {action:'choose',title:'Take one card',hint:'Pick any offered troop. Only that card goes into your hand.'}
+      ]
+    }
+  };
+  const tutorialSaveKey=id=>'ages.study.tutorial.v1'+(id==='basics'?'':'.'+id);
+  const tutorialId=()=>match.tutorialId||'basics';
+  const lessonStep=()=>tutorials[tutorialId()].steps[match.lesson];
+  const lessonComplete=()=>match.lesson!==undefined&&!lessonStep();
   let matchBeforeTutorial=null;
-  function lessonAllows(action,lane){
-    const step=lessons[match.lesson];
-    if(step?.action===action&&(step.lane===undefined||step.lane===lane))return true;
+
+  function lessonAllows(action,target){
+    const step=lessonStep();
+    const expected=step?.choice??step?.lane;
+    if(step?.action===action&&(expected===undefined||expected===target||action==='ability'&&target===undefined))return true;
     if(step)notify(step.hint);
     return false;
   }
+
   function renderLesson(){
-    const coach=$('tutorial-coach'),step=lessons[match.lesson];
+    const coach=$('tutorial-coach'),chapter=tutorials[tutorialId()],step=lessonStep();
     $('battle').querySelectorAll('[data-lesson-target]').forEach(node=>node.removeAttribute('data-lesson-target'));
-    coach.hidden=!step;
-    if(!step)return;
-    const key=String(match.lesson);
+    coach.hidden=false;
+    const key=tutorialId()+':'+match.lesson;
     if(coach.dataset.step!==key){
       coach.dataset.step=key;
-      coach.innerHTML=`<span>Practice · Step ${match.lesson+1} of ${lessons.length}</span><h2>${step.title}</h2><p>${step.hint}</p>`;
+      coach.innerHTML=`<button type="button" class="ghost-btn" data-view="learn">All lessons</button>
+        <span>${chapter.title} · ${step?'Step '+(match.lesson+1)+' of '+chapter.steps.length:'Complete'}</span>
+        <h2>${step?.title||'Lesson complete'}</h2><p>${step?.hint||chapter.takeaway}</p>`;
     }
-    $('end-round').disabled=busy||step.action!=='end';
-    $('activate').disabled=busy||step.action!=='ability';
-    if(busy)return;
+    $('end-round').disabled=busy||step?.action!=='end';
+    $('activate').disabled=busy||step?.action!=='ability';
+    if(busy||!step)return;
     if(step.action==='end')$('end-round').dataset.lessonTarget='';
-    if(step.action==='ability')$('activate').dataset.lessonTarget='';
-    if(step.lane!==undefined){
-      const slot=document.querySelector(`[data-side="player"][data-front="${step.lane}"]`);
-      const handIndex=visible.player.hand.indexOf(step.action);
-      slot?.setAttribute('data-lesson-target','');
-      if(handIndex>=0)document.querySelector(`[data-hand="${handIndex}"]`)?.setAttribute('data-lesson-target','');
+    if(step.action==='ability'&&!aiming)$('activate').dataset.lessonTarget='';
+    if(step.lane>=0&&(step.action!=='ability'||aiming)){
+      document.querySelector(`[data-side="player"][data-front="${step.lane}"]`)?.setAttribute('data-lesson-target','');
     }
+    const handIndex=visible.player.hand.indexOf(step.action);
+    if(handIndex>=0)document.querySelector(`[data-hand="${handIndex}"]`)?.setAttribute('data-lesson-target','');
   }
-  function startTutorial(restart=false){
+
+  function tutorialMenu(){
+    pages.innerHTML=`<section class="lesson-menu"><h1>Learn to play</h1>
+      <p>Start with Battle basics or pick a mechanic to practice.</p>
+      <div class="lesson-list">${Object.entries(tutorials).map(([id,chapter])=>{
+        const saved=read(tutorialSaveKey(id))?loadMatch(tutorialSaveKey(id)):null;
+        const done=saved?.lesson>=chapter.steps.length;
+        const label=done?'Replay':saved?.phase==='planning'?'Resume':'Start';
+        return `<article><div><h2>${chapter.title}</h2><p>${chapter.summary}</p></div>
+          <button class="ghost-btn" data-lesson="${id}" aria-label="${label} ${chapter.title}">${label}</button></article>`;
+      }).join('')}</div></section>`;
+  }
+
+  function startTutorial(id,restart=false){
+    const chapter=tutorials[id];
+    if(!chapter)return;
     if(match.lesson===undefined)matchBeforeTutorial=match;
-    const saved=loadMatch(tutorialKey);
-    if(!restart&&saved.lesson!==undefined&&saved.phase==='planning') match=saved;
+    const saved=loadMatch(tutorialSaveKey(id));
+    if(!restart&&saved.lesson<chapter.steps.length&&saved.phase==='planning')match=saved;
     else{
-      match=newBattle('alexander','hannibal');
-      match.lesson=0;
-      match.openingHand=false;
-      match.player.hand=['guard'];
-      match.player.deck=['guard','march','guard'];
-      match.enemy.hand=[];
-      match.enemy.deck=['elephant','elephant'];
-      match.enemy.resolve=8;
-      const shield=E.cards.shields;
-      match.enemy.units[2]={uid:++match.sequence,card:shield.id,attack:shield.attack,health:shield.health,maxHealth:shield.health,temporaryAttack:0};
+      const start=[...chapter.hand,...chapter.deck];
+      match=newBattle(chapter.commander||'alexander','hannibal');
+      Object.assign(match,{tutorialId:id,lesson:0,openingHand:false});
+      Object.assign(match.player,{
+        command:chapter.command||1,maxCommand:chapter.command||1,resolve:chapter.health||30,
+        hand:chapter.hand.slice(),deck:chapter.deck.slice(),singleton:new Set(start).size===start.length,
+        startingCounts:Object.fromEntries(start.map(id=>[id,start.filter(card=>card===id).length]))
+      });
+      Object.assign(match.enemy,{hand:[],deck:Array(6).fill('elephant'),resolve:chapter.enemyHealth||30});
+      for(const [side,troops] of [['player',chapter.allies],['enemy',chapter.enemies]]){
+        for(const [lane,id] of troops||[]){
+          const {attack,health}=E.cards[id];
+          match[side].units[lane]={uid:++match.sequence,card:id,attack,health,maxHealth:health,temporaryAttack:0};
+        }
+      }
     }
     save();go('battle');
   }
+
+  const leaders=Object.keys(E.commanders), pages=$('pages');
   const presets=Object.fromEntries(leaders.map(id=>[id,E.presets(id)]));
   const last=library(),initial=last.decks.find(d=>d.id===last.last);
   let mine=initial?.leader||'alexander',mineId=initial?.id||'school-0',enemy='hannibal',enemyId='school-0',mode='skirmish';
@@ -3850,14 +3977,15 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     $('battle').hidden=dest!=='battle';pages.hidden=dest==='battle';
     document.querySelectorAll('nav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===(dest==='battle'?'setup':dest)));
     pages.innerHTML='';
-    if(dest==='home')pages.innerHTML=`<section class="lobby"><div class="flourish">${icon('laurel')}</div><h1>Ages <i>of</i><br>Command</h1><div class="lobby-menu">${[['setup','swords','Battle'],['editor','cards','Deck Editor'],['guide','book','Field Guide']].map(([v,i,n])=>`<button data-view="${v}">${icon(i)}<span>${n}</span><b>›</b></button>`).join('')}<button data-tutorial="start">${icon('book')}<span>Learn to play</span><b>›</b></button></div>${resumeButton()}</section>`;
+    if(dest==='home')pages.innerHTML=`<section class="lobby"><div class="flourish">${icon('laurel')}</div><h1>Ages <i>of</i><br>Command</h1><div class="lobby-menu">${[['setup','swords','Battle'],['editor','cards','Deck Editor'],['guide','book','Field Guide'],['learn','book','Learn to play']].map(([v,i,n])=>`<button data-view="${v}">${icon(i)}<span>${n}</span><b>›</b></button>`).join('')}</div>${resumeButton()}</section>`;
     if(dest==='guide')guide();
+    if(dest==='learn')tutorialMenu();
     if(dest==='setup')setup();
     if(dest==='editor')lastEditor?workshop():editDeck(mine,mineId);
     if(dest==='battle'){
       $('tutorial-coach').hidden=true;
       $('end-round').removeAttribute('data-lesson-target');
-      $('battle-label').textContent=match.lesson!==undefined?'Learn to play':match.loadouts?titleFor(match.loadouts.player)+'  ·  vs  ·  '+titleFor(match.loadouts.enemy):'';
+      $('battle-label').textContent=match.lesson!==undefined?tutorials[tutorialId()].title:match.loadouts?titleFor(match.loadouts.player)+'  ·  vs  ·  '+titleFor(match.loadouts.enemy):'';
       visible=match;render();if(match.phase==='over')resultModal();
     }
     window.scrollTo({top:0,behavior:'instant'});
@@ -3871,7 +3999,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       ${portraitPicker}<p>${esc(d?.plan||'Build and save your deck in the Deck Editor.')}</p><details><summary>${cmd.ability.name} · ${cmd.ability.cost} Command</summary><p>${explain(cmd.ability.text)}</p><p><b>${E.doctrines[id][0]}</b> · ${explain(E.doctrines[id][1])}</p></details></div></article>`;
   }
   function setup(){
-    pages.innerHTML=`<div class="setup"><div class="setup-title"><h1>Battle</h1>${resumeButton()}</div><div class="modes"><button data-mode="skirmish" aria-pressed="${mode==='skirmish'}">${icon('swords')} Skirmish</button><button data-mode="gauntlet" aria-pressed="${mode==='gauntlet'}">${icon('laurel')} Gauntlet</button><button data-tutorial="start">${icon('book')} Learn to play</button></div>
+    pages.innerHTML=`<div class="setup"><div class="setup-title"><h1>Battle</h1>${resumeButton()}</div><div class="modes"><button data-mode="skirmish" aria-pressed="${mode==='skirmish'}">${icon('swords')} Skirmish</button><button data-mode="gauntlet" aria-pressed="${mode==='gauntlet'}">${icon('laurel')} Gauntlet</button><button data-view="learn">${icon('book')} Learn to play</button></div>
       <div class="armies">${armyPicker('player',mine,mineId)}${mode==='skirmish'?armyPicker('enemy',enemy,enemyId):`<article class="army-panel route"><h2>All twelve commanders</h2><p>Win twelve battles with your deck. Face each commander once, including your own, in random order. Each draws a random preset deck when the run begins. A loss or draw ends the run.</p><div>${leaders.map(k=>`<figure>${cardImage(k)}<figcaption>${shortName[k]}</figcaption></figure>`).join('')}</div></article>`}</div><button class="brass-btn" id="launch">Begin ${mode==='gauntlet'?'Gauntlet':'Skirmish'} ${icon('swords')}</button></div>`;
   }
   const pickRandom=arr=>arr[Math.floor(Math.random()*arr.length)];
@@ -3895,8 +4023,9 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function canAdvance(){return match.run&&match.winner==='player'&&match.run.stage+1<match.run.path.length;}
   function resultModal(){
     if(match.lesson!==undefined){
-      showModal('result',modalHeading('Practice battle',match.winner==='player'?'Tutorial complete':'Try the practice battle again')+
-        '<p>In a regular battle, you can replace cards from your opening hand before your first action. Build and save a 30-card deck in Deck Editor to start a skirmish or gauntlet.</p><div class="modal-actions"><button class="ghost-btn" data-tutorial="restart">Replay tutorial</button><button class="brass-btn" data-view="editor">Open Deck Editor</button></div>',true);
+      const id=tutorialId(),chapter=tutorials[id];
+      showModal('result',modalHeading(chapter.title,lessonComplete()?'Lesson complete':'Try the lesson again')+
+        `<p>${chapter.takeaway}</p><div class="modal-actions"><button class="ghost-btn" data-lesson="${id}" data-restart>Replay lesson</button><button class="brass-btn" data-view="learn">All lessons</button></div>`,true);
       return;
     }
     recordVictory();save();
@@ -4055,7 +4184,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function loseEdits(){return !dirty||confirm('Discard your edits to this deck?');}
   function studyClick(b){
     const d=b.dataset;
-    if(d.tutorial)startTutorial(d.tutorial==='restart');
+    if(d.lesson)startTutorial(d.lesson,d.restart!==undefined);
     else if(d.mode){mode=d.mode;setup();}
     else if(b.id==='launch')launch();
     else if(b.id==='advance'&&canAdvance())startMatch({...match.run,stage:match.run.stage+1});
@@ -4185,7 +4314,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       return;
     }
     if(b.id==='hold-fire'){action(()=>E.choose(match,null));return;}
-    if(b.dataset.convene){action(()=>E.choose(match,b.dataset.convene));return;}
+    if(b.dataset.convene){
+      if(match.lesson===undefined||lessonAllows('choose',b.dataset.convene))action(()=>E.choose(match,b.dataset.convene));
+      return;
+    }
     if(b.id==='music'){music=!music;write('ages.phase2.music',music?'on':'off');syncMusic();return;}
     if (b.dataset.view||b.classList.contains('brand')) { e.preventDefault(); go(b.dataset.view||'home'); return; }
     if (b.id==='sound') { sound=!sound; write(soundKey,sound?'on':'off'); syncSound(); fx.tap(); return; }
@@ -4216,7 +4348,12 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     if (b.dataset.hand!==undefined) {selectCard(Number(b.dataset.hand),e.detail===0); return;}
     if (b.dataset.front!==undefined) {
       const front=Number(b.dataset.front), side=b.dataset.side;
-      if (aiming) { if (b.classList.contains('legal')) action(()=>E.ability(match,front)); else {aiming=false;formations();hands();} return; }
+      if (aiming) {
+        if(b.classList.contains('legal')){
+          if(match.lesson===undefined||lessonAllows('ability',front))action(()=>E.ability(match,front));
+        }else{aiming=false;formations();hands();}
+        return;
+      }
       if (b.classList.contains('legal')&&selected!==null) { commit(selected,front); return; }
       if (selected!==null) { selected=null;formations();hands();return; }
       const unit=visible[side].units[front];
