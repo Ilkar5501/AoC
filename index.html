@@ -839,8 +839,8 @@ globalThis.makeSchoolRules = function({
       fieldworks(c.a,c.i);reinforce(c,c.i);
       lanes.forEach(i=>{if(c.a.fieldworks[i]&&c.a.units[i])c.a.units[i].firstStrike=true;});
     }),
-    intercept:rule('Choose an empty allied lane facing an enemy. Deploy one troop from your deck there. If you have Fieldworks in any lane, also deploy a second troop in the next empty allied lane facing an enemy, checking right and wrapping at the edge. '+reserveText,c=>{
-      const count=c.a.fieldworks?.some(Boolean)?2:1;
+    intercept:rule('Choose an empty allied lane facing an enemy. Deploy one troop from your deck there. If you prepared Fieldworks earlier this battle, also deploy a second troop in the next empty allied lane facing an enemy, checking right and wrapping at the edge. '+reserveText,c=>{
+      const count=c.a.fieldworksBuilt>0?2:1;
       for(const lane of [...lanes.slice(c.i),...lanes.slice(0,c.i)].filter(i=>empty(c.a,i)&&c.b.units[i]).slice(0,count)){
         reinforce(c,lane);
       }
