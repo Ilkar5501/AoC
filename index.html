@@ -527,8 +527,8 @@ Camp Prefect|5|Infantry|3/5|empty|cohortReturn|2
 Reform the Legion|8|Order|0|none|cohortReturn|5`);
   school("caesar","Veterans of Alesia","Invest permanent health and attack in individual survivors. Winter Quarters turns an injured veteran back into a threat.","legion eagle caesar_operation caesar_aide caesar_elite","bridge pioneers piketrail standardguard bulwark fieldcamp supply",`
 Vine Staff|1|Order|0|ally|drill|1
-Centurion Instructor|2|Infantry|2/3|empty|drillNeighbor|1
-Siege Veteran|4|Infantry|3/5|empty|scarred|2
+Centurion Instructor|2|Infantry|1/2|empty|drillNeighbor|1
+Siege Veteran|4|Infantry|3/4|empty|scarred|2
 Winter Quarters|3|Order|0|ally|quarters|3
 Tenth Legion Primus|6|Infantry|4/6|empty|drillNeighbor|2
 Veterans of Alesia|8|Infantry|5/7|empty|scarred|4`);
@@ -919,7 +919,7 @@ globalThis.makeSchoolRules = function({
     guard: unit('guard', 'Reserve Guard', 'Infantry', 1, 2, 2, 'Deploy to an empty allied lane.'),
     fires: order('fires', 'Signal Fires', 'Command', 2, 'enemy', 'Mark an enemy for 2 damage before combat in its lane. Marks do not stack.'),
     supply: order('supply', 'Supply Train', 'Logistics', 1, 'none', 'Restore 1 commander health. Draw 2 cards.'),
-    legion: unit('legion', 'Roman Legionaries', 'Infantry', 2, 2, 4, 'On arrival, restore 1 health to each adjacent ally.'),
+    legion: unit('legion', 'Roman Legionaries', 'Infantry', 2, 2, 3, 'On arrival, restore 1 health to each adjacent ally.'),
     praetorians: unit('praetorians', 'Praetorian Guard', 'Infantry', 2, 2, 4, 'Gain +2 attack when deployed to the center lane.'),
     oldguard: unit('oldguard', 'The Old Guard', 'Infantry', 3, 3, 4, 'Gain +1 attack each time this unit survives a clash.'),
     horsebows: unit('horsebows', 'Steppe Horse Archers', 'Cavalry', 2, 3, 2, 'Deal 1 extra damage to the enemy commander when unopposed on a flank.'),
@@ -930,7 +930,7 @@ globalThis.makeSchoolRules = function({
     ayyubids: unit('ayyubids', 'Ayyubid Cavalry', 'Cavalry', 3, 3, 4, 'When fighting a unit with 5 or more maximum health, deal 1 extra damage and take 1 less.'),
     agrians: unit('agrians', 'Agrianian Skirmishers', 'Skirmisher', 1, 2, 2, 'Deal +1 clash damage against a wounded unit.'),
     slingers: unit('slingers', 'Balearic Slingers', 'Ranged', 1, 1, 2, 'With an adjacent ally, deal +1 clash damage, or +2 against cavalry.'),
-    eagle: unit('eagle', 'Legionary Aquilifer', 'Standard', 2, 2, 3, 'On arrival, give adjacent allies +1 attack this round.'),
+    eagle: unit('eagle', 'Legionary Aquilifer', 'Standard', 2, 2, 2, 'On arrival, give adjacent allies +1 attack this round.'),
     auxilia: unit('auxilia', 'Auxiliary Bowmen', 'Ranged', 1, 2, 2, 'Gain 1 Shield on arrival at the center. Shield absorbs damage at resolution.'),
     triarii: unit('triarii', 'Triarii', 'Infantry', 2, 3, 4, 'Deal +2 clash damage against cavalry.'),
     battery: unit('battery', 'Horse Artillery', 'Artillery', 2, 2, 3, 'On arrival, mark the opposing unit for 1 damage before combat in its lane.'),
