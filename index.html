@@ -1125,14 +1125,14 @@ globalThis.makeSchoolRules = function({
   share(unit('bridge','Pontoon Engineers','Engineer',5,3,5,'On arrival, move the opposing troop one lane right if that slot is empty. Otherwise reduce its attack by 2 this round.'),['napoleon','caesar','alexander','scipio','subutai','limu']);
   share(unit('envoy','The Peace Envoy','Envoy',6,2,7,'Unique: on arrival, reduce every enemy troop to 0 attack this round and restore 1 commander health per enemy troop.'));
   cards.envoy.legendary=true;
-  share(unit('war_counsellor','Ashoka, the Peaceful','Officer',4,4,4,'Unique: on arrival, your commander ability costs 0 for the rest of the battle.'));
+  share(unit('war_counsellor','Ashoka, the Peaceful','Officer',4,4,4,'Unique: on arrival, reduce your commander ability cost by 1 for the rest of the battle, to a minimum of 0. This discount does not stack.'));
   cards.war_counsellor.legendary=true;
   share(unit('chronicler','Thucydides, the Historian','Officer',3,2,4,'Unique: while this troop is on the field, your other troops’ arrival effects trigger twice.'));
   cards.chronicler.legendary=true;
   share(order('renew_orders','Renewed Orders','Tactic',2,'none','Refresh your commander ability.'));
-  share(unit('command_runner','Battlefield Runner','Logistics',2,1,1,'On arrival, gain 1 extra use of your commander ability this round.'));
-  share(unit('command_herald','Relay Herald','Logistics',3,1,1,'On arrival, gain 2 extra uses of your commander ability this round.'));
-  share(unit('imperial_battery','Mark Antony, Cavalry Commander','Cavalry',6,5,5,'Unique: after you use your commander ability, deal 1 damage to the enemy commander.'),['caesar']);
+  share(unit('command_runner','Battlefield Runner','Logistics',1,1,1,'On arrival, gain 1 extra use of your commander ability this round.'));
+  share(unit('command_herald','Relay Herald','Logistics',2,2,2,'On arrival, gain 2 extra uses of your commander ability this round.'));
+  share(unit('imperial_battery','Mark Antony, Cavalry Commander','Cavalry',5,5,5,'Unique: after you use your commander ability, deal 5 damage to the enemy commander.'),['caesar']);
   cards.imperial_battery.legendary=true;
   share(unit('elephant_master','Jebe, the Arrow','Cavalry',7,4,4,'Unique: on arrival, deploy a Mongol Vanguard in your first empty lane.'),['subutai']);
   cards.elephant_master.legendary=true;
@@ -1550,7 +1550,7 @@ globalThis.makeSchoolRules = function({
     switch(id){
       case 'standard':if(unique(army,id)){army.units.filter(Boolean).forEach(u=>protect(u,2));draw(state,side,1);}break;
       case 'envoy':if(unique(army,id)){enemy.units.filter(Boolean).forEach(u=>temporary(u,-u.attack));restore(army,occupied(enemy));}break;
-      case 'war_counsellor':if(unique(army,id))army.abilityFree=true;break;
+      case 'war_counsellor':if(unique(army,id))army.abilityDiscount=1;break;
       case 'command_runner':army.extraAbilityUses=(army.extraAbilityUses||0)+1;break;
       case 'command_herald':army.extraAbilityUses=(army.extraAbilityUses||0)+2;break;
       case 'elephant_master':if(unique(army,id)){const lane=army.units.indexOf(null);if(lane>=0)arrived(state,side,'surus',lane);}break;
@@ -2173,7 +2173,7 @@ globalThis.makeSchoolRules = function({
     });
   }
 
-  function abilityCost(army){return army.abilityFree?0:Math.max(0,commanders[army.commander].ability.cost-(army.abilityDiscount||0));}
+  function abilityCost(army){return Math.max(0,commanders[army.commander].ability.cost-(army.abilityDiscount||0));}
   function activate(state, side, events, chosen = null) {
     const army = state[side];
     const opposing = state[foe(side)];
@@ -2253,7 +2253,7 @@ globalThis.makeSchoolRules = function({
         protect(army.units[front],2);
         break;
     }
-    if(unique(army,'imperial_battery'))army.units.filter(u=>u?.card==='imperial_battery'&&!u.suppressed).forEach(()=>pressure(opposing,1));
+    if(unique(army,'imperial_battery'))army.units.filter(u=>u?.card==='imperial_battery'&&!u.suppressed).forEach(()=>pressure(opposing,5));
     record(state, events, 'ability', side, front, null, name + ' uses ' + ability.name + '.');
     finish(state, events);
   }
@@ -3182,7 +3182,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
                 [...army.hand,...army.deck,...army.discard,...army.units.filter(Boolean).map(unit=>unit.card)];
               army.startingCounts=Object.fromEntries([...new Set(original)].map(card=>[card,original.filter(other=>other===card).length]));
             }
-            if(army.abilityDiscount)army.abilityFree=true;
+            if(army.abilityFree){army.abilityDiscount=1;delete army.abilityFree;}
             army.extraAbilityUses??=0;
           }
           if(parsed.openingHand===undefined)parsed.openingHand=parsed.round===1&&parsed.phase==='planning'&&parsed.sequence===0&&
