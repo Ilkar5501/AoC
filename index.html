@@ -1136,7 +1136,7 @@ globalThis.makeSchoolRules = function({
   cards.imperial_battery.legendary=true;
   share(unit('elephant_master','Jebe, the Arrow','Cavalry',7,3,5,'Unique: on arrival, deploy the Four Hounds in your first empty lane.'),['subutai']);
   cards.elephant_master.legendary=true;
-  share(unit('surus','The Four Hounds','Cavalry',9,7,7,'Before this troop clashes, suppress the opposing troop this round. If it defeats that troop in the clash, banish it. Deal up to 2 excess clash damage to the enemy commander.'),['subutai']);
+  share(unit('surus','The Four Hounds','Cavalry',9,7,7,'Before this troop clashes, suppress the opposing troop this round. If it defeats that troop in the clash, banish it. Deal all excess clash damage to the enemy commander.'),['subutai']);
   cards.surus.legendary=true;
   const universal='guard shields rally supply march fires piketrail pioneers fieldcamp standardguard rearcolumn relieftrain bulwark'.split(' ');
   // Each entry defines a commander card, a supporting troop, and an order with its own illustration.
@@ -2321,8 +2321,10 @@ globalThis.makeSchoolRules = function({
       if (first(enemy) && !first(player) && defeats(player,incoming)) outgoing = 0;
       const hitPlayer = absorb(player,incoming);
       const hitEnemy = absorb(enemy,outgoing);
-      if (['elephant','surus'].includes(enemy.card)&&!enemy.suppressed) pressure(state.player, Math.min(2,Math.max(0, hitPlayer - player.health)));
-      if (['elephant','surus'].includes(player.card)&&!player.suppressed) pressure(state.enemy, Math.min(2,Math.max(0, hitEnemy - enemy.health)));
+      if (enemy.card==='elephant'&&!enemy.suppressed) pressure(state.player, Math.min(2,Math.max(0, hitPlayer - player.health)));
+      if (player.card==='elephant'&&!player.suppressed) pressure(state.enemy, Math.min(2,Math.max(0, hitEnemy - enemy.health)));
+      if (enemy.card==='surus'&&!enemy.suppressed) pressure(state.player, Math.max(0,hitPlayer-player.health));
+      if (player.card==='surus'&&!player.suppressed) pressure(state.enemy, Math.max(0,hitEnemy-enemy.health));
       harm(state.player, front, hitPlayer,enemyHounds&&!enemy.suppressed);
       harm(state.enemy, front, hitEnemy,playerHounds&&!player.suppressed);
       sides.forEach(side => {
