@@ -759,8 +759,9 @@ globalThis.makeSchoolRules = function({
       topTroop(c,card=>card.role==='Infantry');
       if(c.a.abilityUsed)fromPile(c.a,'discard',card=>card.type==='Order'&&card.cost<=3,'hand');
     }),
-    myeongnyang:rule('Each allied warship Marks the enemy troop directly opposite it for damage equal to the ship’s current attack. The Marks resolve before those lanes fight.',c=>{
-      c.a.units.forEach((ship,lane)=>{if(warship(ship)&&ship.attack>0)mark(c.b.units[lane],ship.attack);});
+    myeongnyang:rule('Deal 2 damage to every enemy troop. Give each allied warship 1 Shield this round.',c=>{
+      lanes.forEach(lane=>shoot(c.b,lane,2));
+      c.a.units.filter(warship).forEach(ship=>protect(ship,1));
     }),
     maharbal:rule('If Maharbal enters an unopposed outer flank and you have a troop on the other flank, that ally deals its attack to the enemy troop opposite it, or 2 damage to the enemy commander if unopposed.',c=>{
       if(!flanks.includes(c.i)||c.v)return;
@@ -1877,7 +1878,6 @@ globalThis.makeSchoolRules = function({
     if(effect==='rideOut'||effect==='feint'||effect==='falseFlight')return lanes.filter(i=>cavalry(army.units[i]));
     if(effect==='careen')return lanes.filter(i=>warship(army.units[i]));
     if(effect==='channel')return lanes.filter(i=>state[foe(side)].units[i]&&(warship(army.units[i-1])||warship(army.units[i+1])));
-    if(effect==='myeongnyang')return army.units.some((u,i)=>warship(u)&&state[foe(side)].units[i])?[-1]:[];
     if(effect==='escortScreen')return army.deck.some(id=>cards[id].role==='Warship')?lanes.filter(i=>army.units[i]):[];
     if(effect==='pursueColumn')return lanes.filter(i=>canShift(state[foe(side)],i));
     if(effect==='actium')return flanks;
