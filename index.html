@@ -783,7 +783,7 @@ globalThis.makeSchoolRules = function({
     }),
     wingAssault:rule('Choose an enemy troop. Each allied cavalry beside infantry strikes it for its attack, up to 4 damage per cavalry troop.',c=>lanes.filter(i=>cavalry(c.a.units[i])&&nearby(c.a,i).some(isFoot)).forEach(i=>shoot(c.b,c.i,Math.min(4,c.a.units[i].attack)))),
     cross:rule('Move an ally to the first other lane empty on both sides.',c=>moveOpen(c)),
-    crossingScout:rule('If this lane is unopposed, give the next ally to its left {n} permanent attack.',c=>{const u=c.a.units.slice(0,c.i).filter(Boolean).at(-1);if(!c.v&&u)u.attack+=c.n;}),
+    crossingScout:rule('If this lane is unopposed, give the next ally to its left +{n} attack this round.',c=>{const u=c.a.units.slice(0,c.i).filter(Boolean).at(-1);if(!c.v&&u)temporary(u,c.n);}),
     bridgehead:rule('Move this troop to the first lane empty on both sides. If it moves, deploy a Macedonian Phalanx in its old lane with {n} Shield.',c=>{if(moveOpen(c)>=0){spawn(c,c.i,'phalanx');protect(c.a.units[c.i],c.n);}}),
     wingCover:rule('If your center is empty, your troops on the outer flanks gain {n} Shield.',c=>{if(!c.a.units[center])flanks.forEach(i=>{if(c.a.units[i])protect(c.a.units[i],c.n);});}),
     yieldCenter:rule('If a flank is empty, move your center troop there and give it {n} Shield.',c=>{const i=flanks.find(i=>empty(c.a,i));if(i!==undefined&&c.a.units[center]){swap(c.a,center,i);protect(c.a.units[i],c.n);}}),
@@ -910,7 +910,7 @@ globalThis.makeSchoolRules = function({
 
   const cards = {
     cavalry: unit('cavalry', 'Companion Cavalry', 'Cavalry', 2, 3, 4, 'Deal 1 extra damage to the enemy commander when this lane has no opposing unit.'),
-    phalanx: unit('phalanx', 'Macedonian Phalanx', 'Infantry', 2, 3, 4, 'Deal +1 clash damage with adjacent allied cavalry.'),
+    phalanx: unit('phalanx', 'Macedonian Phalanx', 'Infantry', 2, 3, 3, 'Deal +1 clash damage with adjacent allied cavalry.'),
     archers: unit('archers', 'Cretan Archers', 'Ranged', 1, 2, 1, 'On arrival, deal 1 damage to the opposing unit.'),
     rally: order('rally', 'Rally the Line', 'Command', 1, 'ally', 'Give an ally +1 attack this round and restore 1 health.'),
     shields: unit('shields', 'Shield Bearers', 'Infantry', 1, 1, 3, 'Basic infantry.'),
@@ -1604,7 +1604,7 @@ globalThis.makeSchoolRules = function({
 
   function create(playerId='alexander',enemyId='hannibal',seed,deck=null,enemyDeck=null){
     const rng=seed===undefined?Math.floor(Math.random()*4294967296):Number(seed)>>>0;
-    const state={rulesVersion:3,round:1,phase:'planning',openingHand:true,winner:null,log:[],sequence:0,rng};
+    const state={rulesVersion:4,round:1,phase:'planning',openingHand:true,winner:null,log:[],sequence:0,rng};
     for(const side of sides){
       const id=side==='player'?playerId:enemyId;
       if(!Object.hasOwn(commanders,id))throw Error('Unknown commander.');
@@ -3107,6 +3107,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
           if((parsed.rulesVersion||1)<3){
             for(const side of sides)for(const unit of parsed[side].units)if(unit?.card==='panokseon'){unit.maxHealth++;unit.health++;}
             parsed.rulesVersion=3;
+          }
+          if((parsed.rulesVersion||1)<4){
+            for(const side of sides)for(const unit of parsed[side].units)if(unit?.card==='phalanx'){unit.maxHealth--;unit.health=Math.min(unit.health,unit.maxHealth);}
+            parsed.rulesVersion=4;
           }
           if(parsed.openingHand===undefined)parsed.openingHand=parsed.round===1&&parsed.phase==='planning'&&parsed.sequence===0&&
             parsed.player.command===1&&parsed.player.hand.length===5&&parsed.player.deck.length===25&&
