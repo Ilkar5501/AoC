@@ -384,6 +384,15 @@ body[data-page=editor] #pages{max-width:1320px}
 @media(max-width:1000px) and (orientation:landscape), (max-width:930px){.editor-help a{display:inline}}
 .pool-toolbar .costs a{display:none}
 .combat-help,#recruit-preview:not(:empty){margin:8px 0;padding:9px 12px;background:#182720;color:#e4ddc9;border:1px solid #645d47;border-radius:4px;font:14px/1.45 var(--sans)}.combat-help p{margin:8px 0}.combat-help summary{color:#eac991}#recruit-preview ul{margin:4px 0;padding-left:20px}
+
+#tutorial-coach{padding:10px 14px;margin-bottom:12px;border:1px solid #917750;border-radius:6px;background:#202f27;color:#f4ebd7}
+#tutorial-coach span{font:600 12px var(--sans);color:#e7c784}
+#tutorial-coach h2{font-size:22px;margin:2px 0 4px}
+#tutorial-coach p{margin:0;font-size:14px;line-height:1.4}
+#battle [data-lesson-target]{outline:2px solid #f8d68c;outline-offset:2px}
+@media(max-width:650px) and (orientation:portrait){
+  #tutorial-coach{position:sticky;top:var(--header);z-index:8}
+}
 </style>
   
   
@@ -403,7 +412,7 @@ body[data-page=editor] #pages{max-width:1320px}
       <div><div class="eyebrow intro"><span class="short-rule"></span>Single-player skirmish</div><h1>The Alpine Pass</h1></div>
       <div class="round-info"><span class="round"><i data-icon="hourglass"></i><span id="round-label">Round 01</span></span><span class="turn" id="turn"><span></span>Your turn</span></div>
     </div>
-    <div id="battle-label"></div>
+    <div id="battle-label"></div><section id="tutorial-coach" aria-live="polite" hidden></section>
     <div class="play-layout">
       <div class="play-column">
         <section class="tableau" aria-label="Five-zone battlefield">
@@ -3173,9 +3182,9 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     match.log.push({round:1, type:'round', side:null, text:'The battle for the Alpine Pass begins.'});
     return match;
   }
-  function loadMatch() {
+  function loadMatch(key=archiveKey) {
     try {
-      const parsed = JSON.parse(read(archiveKey));
+      const parsed = JSON.parse(read(key));
       if(parsed && ['planning','over'].includes(parsed.phase) && Array.isArray(parsed.log)){
         const sides=['player','enemy'];
         for(const side of sides){
@@ -3280,7 +3289,10 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     const id=match.player.commander;data.wins[id]=(data.wins[id]||0)+1;
     write(portraitKey,JSON.stringify(data));
   }
-  const save = () => {recordVictory();write(archiveKey, JSON.stringify(match));};
+  const save = () => {
+    if(match.lesson!==undefined){write(tutorialKey,JSON.stringify(match));return;}
+    recordVictory();write(archiveKey, JSON.stringify(match));
+  };
   const logIcons = {deploy:'banner',order:'scroll',ability:'sun',clash:'swords',pressure:'sword',round:'hourglass',result:'laurel'};
   function announce(text) { $('announcer').textContent = text; }
   function notify(text) {
@@ -3442,6 +3454,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     if (aiming) $('hint').textContent='Choose a highlighted lane for '+E.commanders[army.commander].ability.name+'.';
     $('inspect-selected').hidden = busy || selected===null;
     $('cancel').hidden = (!aiming && selected===null) || busy;
+    if(match.lesson!==undefined)renderLesson();
     if (drawnFrom!==null) fx.draw();
   }
   function logMarkup(items) {
@@ -3520,6 +3533,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   }
   function commit(index,front) {
     if (busy || !E.targets(match,index).includes(front)) return;
+    if(match.lesson!==undefined&&!lessonAllows(match.player.hand[index],front))return;
     if (E.cards[match.player.hand[index]].type==='Unit') flyingCard(index,front);
     action(()=>E.play(match,index,front));
   }
@@ -3527,6 +3541,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     if (busy) return;
     const before=clone(match), result=run();
     if (!result.ok) { notify(result.reason); return; }
+    if(match.lesson!==undefined)match.lesson++;
     save(); aiming=false; selected=null; visible=before; busy=true; pending=result.events.slice();
     render(); beginEvent();
     previousTime=performance.now();
@@ -3602,7 +3617,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       ['Draw and rebuild','Each new round grants one draw and one more maximum Command, up to 10. At 10 cards in hand, draws are skipped. An empty deck costs 1 health on the first attempted draw, then 2, then 3. Defeated troops and spent orders normally enter their owner’s discard pile.'],
       ['Build a deck','In Deck Editor, choose a commander and build a new deck or edit one of your saved decks. Select a card to inspect it or use + and − to edit. A deck has exactly 30 cards, at least 8 troops, up to 2 copies per card and 1 of each legendary. Older saved formations remain playable.']
     ];
-    $('pages').innerHTML='<div class="codex"><h1>Field Guide</h1>'+
+    $('pages').innerHTML='<div class="codex"><h1>Field Guide</h1><button class="ghost-btn" data-tutorial="start">Play the tutorial</button>'+
       '<div class="guide-grid">'+sections.map(([name,body])=>`<section class="guide-block"><h3>${name}</h3><p>${body}</p></section>`).join('')+
       '</div><details class="guide-glossary" open><summary>Keyword glossary</summary><div class="rule-index">'+
       Object.keys(definitions).sort().map(term=>`<div><strong>${term}</strong><span>${definitions[term]}</span></div>`).join('')+
@@ -3671,6 +3686,63 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     notify('Deleted '+record.name+'.');
   }
   const leaders=Object.keys(E.commanders), pages=$('pages');
+  const tutorialKey='ages.study.tutorial.v1';
+  const lessons=[
+    {action:'guard', lane:2, title:'Deploy a troop', hint:'Select Reserve Guard in your hand, then choose your Center lane. It costs your 1 Command and will face the enemy Shield Bearers.'},
+    {action:'end', title:'Resolve your first clash', hint:'Select End Round. Troops directly opposite each other strike at the same time. The sword shows attack and the heart shows remaining health.'},
+    {action:'guard', lane:0, title:'Threaten an open lane', hint:'You drew a Reserve Guard and refilled to 2 Command. Deploy it on your Left flank so it can attack the enemy commander.'},
+    {action:'ability', title:'Use your commander ability', hint:'Select Use ability on Alexander’s panel. Lead the Charge costs 1 Command and gives both Guards +1 attack for this round.'},
+    {action:'end', title:'Win field control', hint:'Select End Round. Your unopposed Guard hits the enemy commander. Holding more lanes after the clashes deals 2 extra commander damage.'},
+    {action:'march', lane:0, title:'Issue an order', hint:'Select Forced March and choose the Guard on your Left flank. This order gives it +2 attack for the round and takes no lane of its own.'},
+    {action:'end', title:'Finish the battle', hint:'Select End Round. Your Guard’s attack and field-control damage are enough to bring the opposing commander to 0 health.'}
+  ];
+  let matchBeforeTutorial=null;
+  function lessonAllows(action,lane){
+    const step=lessons[match.lesson];
+    if(step?.action===action&&(step.lane===undefined||step.lane===lane))return true;
+    if(step)notify(step.hint);
+    return false;
+  }
+  function renderLesson(){
+    const coach=$('tutorial-coach'),step=lessons[match.lesson];
+    $('battle').querySelectorAll('[data-lesson-target]').forEach(node=>node.removeAttribute('data-lesson-target'));
+    coach.hidden=!step;
+    if(!step)return;
+    const key=String(match.lesson);
+    if(coach.dataset.step!==key){
+      coach.dataset.step=key;
+      coach.innerHTML=`<span>Practice · Step ${match.lesson+1} of ${lessons.length}</span><h2>${step.title}</h2><p>${step.hint}</p>`;
+    }
+    $('end-round').disabled=busy||step.action!=='end';
+    $('activate').disabled=busy||step.action!=='ability';
+    if(busy)return;
+    if(step.action==='end')$('end-round').dataset.lessonTarget='';
+    if(step.action==='ability')$('activate').dataset.lessonTarget='';
+    if(step.lane!==undefined){
+      const slot=document.querySelector(`[data-side="player"][data-front="${step.lane}"]`);
+      const handIndex=visible.player.hand.indexOf(step.action);
+      slot?.setAttribute('data-lesson-target','');
+      if(handIndex>=0)document.querySelector(`[data-hand="${handIndex}"]`)?.setAttribute('data-lesson-target','');
+    }
+  }
+  function startTutorial(restart=false){
+    if(match.lesson===undefined)matchBeforeTutorial=match;
+    const saved=loadMatch(tutorialKey);
+    if(!restart&&saved.lesson!==undefined&&saved.phase==='planning') match=saved;
+    else{
+      match=newBattle('alexander','hannibal');
+      match.lesson=0;
+      match.openingHand=false;
+      match.player.hand=['guard'];
+      match.player.deck=['guard','march','guard'];
+      match.enemy.hand=[];
+      match.enemy.deck=['elephant','elephant'];
+      match.enemy.resolve=8;
+      const shield=E.cards.shields;
+      match.enemy.units[2]={uid:++match.sequence,card:shield.id,attack:shield.attack,health:shield.health,maxHealth:shield.health,temporaryAttack:0};
+    }
+    save();go('battle');
+  }
   const presets=Object.fromEntries(leaders.map(id=>[id,E.presets(id)]));
   const last=library(),initial=last.decks.find(d=>d.id===last.last);
   let mine=initial?.leader||'alexander',mineId=initial?.id||'school-0',enemy='hannibal',enemyId='school-0',mode='skirmish';
@@ -3690,17 +3762,20 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function go(dest){
     closeModal();hideTip();hideRule();
     if(busy){stopQueue();visible=match;}
+    if(dest!=='battle'&&matchBeforeTutorial){match=matchBeforeTutorial;matchBeforeTutorial=null;visible=match;}
     selected=null;aiming=false;view=dest;
     document.body.dataset.page=dest;
     $('battle').hidden=dest!=='battle';pages.hidden=dest==='battle';
     document.querySelectorAll('nav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===(dest==='battle'?'setup':dest)));
     pages.innerHTML='';
-    if(dest==='home')pages.innerHTML=`<section class="lobby"><div class="flourish">${icon('laurel')}</div><h1>Ages <i>of</i><br>Command</h1><div class="lobby-menu">${[['setup','swords','Battle'],['editor','cards','Deck Editor'],['guide','book','Field Guide']].map(([v,i,n])=>`<button data-view="${v}">${icon(i)}<span>${n}</span><b>›</b></button>`).join('')}</div>${resumeButton()}</section>`;
+    if(dest==='home')pages.innerHTML=`<section class="lobby"><div class="flourish">${icon('laurel')}</div><h1>Ages <i>of</i><br>Command</h1><div class="lobby-menu">${[['setup','swords','Battle'],['editor','cards','Deck Editor'],['guide','book','Field Guide']].map(([v,i,n])=>`<button data-view="${v}">${icon(i)}<span>${n}</span><b>›</b></button>`).join('')}<button data-tutorial="start">${icon('book')}<span>Learn to play</span><b>›</b></button></div>${resumeButton()}</section>`;
     if(dest==='guide')guide();
     if(dest==='setup')setup();
     if(dest==='editor')lastEditor?workshop():editDeck(mine,mineId);
     if(dest==='battle'){
-      $('battle-label').textContent=match.loadouts?titleFor(match.loadouts.player)+'  ·  vs  ·  '+titleFor(match.loadouts.enemy):'';
+      $('tutorial-coach').hidden=true;
+      $('end-round').removeAttribute('data-lesson-target');
+      $('battle-label').textContent=match.lesson!==undefined?'Learn to play':match.loadouts?titleFor(match.loadouts.player)+'  ·  vs  ·  '+titleFor(match.loadouts.enemy):'';
       visible=match;render();if(match.phase==='over')resultModal();
     }
     window.scrollTo({top:0,behavior:'instant'});
@@ -3714,7 +3789,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       ${portraitPicker}<p>${esc(d?.plan||'Build and save your deck in the Deck Editor.')}</p><details><summary>${cmd.ability.name} · ${cmd.ability.cost} Command</summary><p>${explain(cmd.ability.text)}</p><p><b>${E.doctrines[id][0]}</b> · ${explain(E.doctrines[id][1])}</p></details></div></article>`;
   }
   function setup(){
-    pages.innerHTML=`<div class="setup"><div class="setup-title"><h1>Battle</h1>${resumeButton()}</div><div class="modes"><button data-mode="skirmish" aria-pressed="${mode==='skirmish'}">${icon('swords')} Skirmish</button><button data-mode="gauntlet" aria-pressed="${mode==='gauntlet'}">${icon('laurel')} Gauntlet</button></div>
+    pages.innerHTML=`<div class="setup"><div class="setup-title"><h1>Battle</h1>${resumeButton()}</div><div class="modes"><button data-mode="skirmish" aria-pressed="${mode==='skirmish'}">${icon('swords')} Skirmish</button><button data-mode="gauntlet" aria-pressed="${mode==='gauntlet'}">${icon('laurel')} Gauntlet</button><button data-tutorial="start">${icon('book')} Learn to play</button></div>
       <div class="armies">${armyPicker('player',mine,mineId)}${mode==='skirmish'?armyPicker('enemy',enemy,enemyId):`<article class="army-panel route"><h2>All twelve commanders</h2><p>Win twelve battles with your deck. Face each commander once, including your own, in random order. Each draws a random preset deck when the run begins. A loss or draw ends the run.</p><div>${leaders.map(k=>`<figure>${cardImage(k)}<figcaption>${shortName[k]}</figcaption></figure>`).join('')}</div></article>`}</div><button class="brass-btn" id="launch">Begin ${mode==='gauntlet'?'Gauntlet':'Skirmish'} ${icon('swords')}</button></div>`;
   }
   const pickRandom=arr=>arr[Math.floor(Math.random()*arr.length)];
@@ -3737,6 +3812,11 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   }
   function canAdvance(){return match.run&&match.winner==='player'&&match.run.stage+1<match.run.path.length;}
   function resultModal(){
+    if(match.lesson!==undefined){
+      showModal('result',modalHeading('Practice battle',match.winner==='player'?'Tutorial complete':'Try the practice battle again')+
+        '<p>In a regular battle, you can replace cards from your opening hand before your first action. Build and save a 30-card deck in Deck Editor to start a skirmish or gauntlet.</p><div class="modal-actions"><button class="ghost-btn" data-tutorial="restart">Replay tutorial</button><button class="brass-btn" data-view="editor">Open Deck Editor</button></div>',true);
+      return;
+    }
     recordVictory();save();
     const run=match.run,win=match.winner==='player',next=canAdvance();
     const result=win?(run&&!next?'Gauntlet won':'Victory'):match.winner==='draw'?'Stalemate':'Defeat';
@@ -3893,7 +3973,8 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
   function loseEdits(){return !dirty||confirm('Discard your edits to this deck?');}
   function studyClick(b){
     const d=b.dataset;
-    if(d.mode){mode=d.mode;setup();}
+    if(d.tutorial)startTutorial(d.tutorial==='restart');
+    else if(d.mode){mode=d.mode;setup();}
     else if(b.id==='launch')launch();
     else if(b.id==='advance'&&canAdvance())startMatch({...match.run,stage:match.run.stage+1});
     else if(b.id==='again'){mine=match.player.commander;enemy=match.enemy.commander;startMatch(null,match.loadouts);}
@@ -4036,13 +4117,18 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     if (b.id==='full-log') { showModal('log',modalHeading('Battle record','Battle Chronicle')+'<div class="full-log">'+logMarkup(visible.log)+'</div>',true); return; }
     if (busy) return;
     if (b.id==='activate') {
+      if(match.lesson!==undefined&&!lessonAllows('ability'))return;
       if (E.targetSide[match.player.commander]) {
         selected=null; aiming=!aiming; formations(); hands();
         if (aiming && e.detail===0) document.querySelector('.front-slot.legal')?.focus();
       } else action(()=>E.ability(match));
       return;
     }
-    if (b.id==='end-round') { if (match.phase==='over') resultModal(); else action(()=>E.endRound(match)); return; }
+    if (b.id==='end-round') {
+      if (match.phase==='over') resultModal();
+      else if(match.lesson===undefined||lessonAllows('end'))action(()=>E.endRound(match));
+      return;
+    }
     if(b.id==='inspect-selected'&&selected!==null){inspectCard(match.player.hand[selected],selected);return;}
     if (b.id==='cancel') { aiming=false; selected=null; formations(); hands(); return; }
     if (b.dataset.hand!==undefined) {selectCard(Number(b.dataset.hand),e.detail===0); return;}
