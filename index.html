@@ -834,13 +834,14 @@ globalThis.makeSchoolRules = function({
     sounding:rule('If another warship holds center, deal {n} damage to the enemy in this lane.',c=>{if(c.i!==center&&warship(c.a.units[center]))shoot(c.b,c.i,c.n);}),
     channel:rule('Choose an enemy troop. Check your lanes immediately to the left and right of its lane. Deal {n} damage to it for each of those lanes with an allied warship, as one hit. The ship directly opposite does not count.',c=>shoot(c.b,c.i,c.n*nearby(c.a,c.i).filter(warship).length)),
     rampart:rule('Prepare Fieldworks here. If an enemy faces this lane, give your troop here {n} Shield.',c=>{fieldworks(c.a,c.i);if(c.v&&c.u)protect(c.u,c.n);}),
-    watchWall:rule('Before each combat, if this troop occupies Fieldworks, deal {n} damage to the enemy opposite it.',c=>{if(c.a.fieldworks?.[c.i])shoot(c.b,c.i,c.n);},'combat'),
+    watchWall:rule('Before each combat, deal 1 damage to the enemy opposite this troop. If you have Fieldworks in any lane, deal 2 damage instead.',c=>shoot(c.b,c.i,c.a.fieldworks?.some(Boolean)?2:1),'combat'),
     fortressRelief:rule('Prepare Fieldworks in the chosen lane. If it is empty, deploy one troop from your deck there. '+reserveText+' Then each ally in Fieldworks gains first strike this round.',c=>{
       fieldworks(c.a,c.i);reinforce(c,c.i);
       lanes.forEach(i=>{if(c.a.fieldworks[i]&&c.a.units[i])c.a.units[i].firstStrike=true;});
     }),
-    intercept:rule('Choose an empty allied lane with Fieldworks facing an enemy. Deploy up to two troops from your deck into lanes meeting those conditions, starting with the chosen lane, then checking to the right and wrapping at the edge. '+reserveText,c=>{
-      for(const lane of [...lanes.slice(c.i),...lanes.slice(0,c.i)].filter(i=>empty(c.a,i)&&c.b.units[i]&&c.a.fieldworks?.[i]).slice(0,2)){
+    intercept:rule('Choose an empty allied lane facing an enemy. Deploy one troop from your deck there. If you have Fieldworks in any lane, also deploy a second troop in the next empty allied lane facing an enemy, checking right and wrapping at the edge. '+reserveText,c=>{
+      const count=c.a.fieldworks?.some(Boolean)?2:1;
+      for(const lane of [...lanes.slice(c.i),...lanes.slice(0,c.i)].filter(i=>empty(c.a,i)&&c.b.units[i]).slice(0,count)){
         reinforce(c,lane);
       }
     }),
@@ -1873,7 +1874,7 @@ globalThis.makeSchoolRules = function({
       return lanes.filter(i=>army.units[i]&&lanes.some(j=>Math.abs(i-j)===1&&!army.units[j]));
     }
     if(effect==='reservePost')return lanes.filter(i=>!army.units[i]&&state[foe(side)].units[i]);
-    if(effect==='intercept')return army.deck.some(id=>isTroop(cards[id]))?lanes.filter(i=>army.fieldworks?.[i]&&!army.units[i]&&state[foe(side)].units[i]):[];
+    if(effect==='intercept')return army.deck.some(id=>isTroop(cards[id]))?lanes.filter(i=>!army.units[i]&&state[foe(side)].units[i]):[];
     if(effect==='rotate'||effect==='recallCorps'||effect==='quarters')return lanes.filter(i=>army.units[i]&&army.units[i].health<army.units[i].maxHealth);
     if(effect==='rideOut'||effect==='feint'||effect==='falseFlight')return lanes.filter(i=>cavalry(army.units[i]));
     if(effect==='careen')return lanes.filter(i=>warship(army.units[i]));
@@ -2595,7 +2596,7 @@ globalThis.makeSchoolRules = function({
     if(effect!=='intercept' && effect!=='fortressRelief')return [];
     const army=state.player;
     const eligible=effect==='fortressRelief'?lanes:lanes.filter(i=>
-      !army.units[i] && army.fieldworks?.[i] && state.enemy.units[i]);
+      !army.units[i] && state.enemy.units[i]);
     return eligible.map(lane=>{
       const trial=clone(state);
       const recruits=[];
@@ -3264,7 +3265,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
       const empty=visible.player.units[lane]?'Occupied · no recruit':'No troops left in deck';
       return '<li><b>'+names[lane]+'</b> — '+esc(result.join(', ')||empty)+'</li>';
     });
-    return '<strong>Recruits by starting lane</strong>'+(rows.length?'<ul>'+rows.join('')+'</ul>':'<p>Requires an empty allied lane with Fieldworks facing an enemy troop.</p>');
+    return '<strong>Recruits by starting lane</strong>'+(rows.length?'<ul>'+rows.join('')+'</ul>':'<p>Requires an empty allied lane facing an enemy troop.</p>');
   }
   function hands(drawnFrom = null) {
     const army = visible.player;
