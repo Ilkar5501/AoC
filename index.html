@@ -624,7 +624,7 @@ Battle of the Strait|6|Order|0|enemy|channel|4`);
   school("limu","Border Forts","Prepare Fieldworks under contested troops. Hold those lanes for a second combat and use the fortifications to support a counterattack.","crossbow borderhorse limu_elite limu_tactic limu_operation","campgate shields piketrail bridge fieldcamp bulwark standardguard",`
 Wall Patrol|1|Infantry|1/2|empty|rampart|1
 Survey the Wall|2|Order|0|lane|rampart|2
-Pavise Company|3|Infantry|2/5|empty|watchWall|1
+Pavise Company|3|Infantry|2/4|empty|watchWall|1
 Hold the Parapet|3|Order|0|lane|holdWall|2
 Border Captain|5|Ranged|3/6|empty|watchWall|2
 Fortress Relief|7|Order|0|lane|fortressRelief|4`);
@@ -709,9 +709,9 @@ globalThis.makeSchoolRules = function({
     const id=fromPile(c.a,'deck',v=>isTroop(v)&&predicate(v));
     if(id)arrived(c.s,c.side,id,i);
   }
-  function reinforce(c,i,fieldworksDelay=0){
+  function reinforce(c,i){
     if(!empty(c.a,i))return;
-    const desired=Math.min(6,3+Math.floor(Math.max(0,(c.a.fieldworksBuilt||0)-fieldworksDelay)/2));
+    const desired=Math.min(6,3+Math.floor((c.a.fieldworksBuilt||0)/2));
     const next=c.a.deck.slice().reverse().filter(id=>isTroop(cards[id])).sort((a,b)=>
       Math.abs(cards[a].cost-desired)-Math.abs(cards[b].cost-desired)||cards[b].cost-cards[a].cost
     )[0];
@@ -721,7 +721,6 @@ globalThis.makeSchoolRules = function({
     }
   }
   const reserveText='Aim for 3 Command plus 1 per two Fieldworks prepared this battle, up to 6. Recruit the closest printed cost available, favoring the higher cost on ties.';
-  const breakCoverText='Aim for 3 Command plus 1 per two Fieldworks prepared after the first two this battle, up to 6. Recruit the closest printed cost available, favoring the higher cost on ties.';
   // Reinforcements cover exposed enemies first, then fill the nearest open lane.
   function musterLane(c,origin){
     return lanes.filter(i=>empty(c.a,i)).sort((a,b)=>
@@ -860,9 +859,9 @@ globalThis.makeSchoolRules = function({
       fieldworks(c.a,c.i);reinforce(c,c.i);
       lanes.forEach(i=>{if(c.a.fieldworks[i]&&c.a.units[i])c.a.units[i].firstStrike=true;});
     }),
-    intercept:rule('Choose an empty allied lane facing an enemy. Deploy up to two troops from your deck into empty allied lanes facing enemies, starting with the chosen lane, then checking right and wrapping at the edge. '+breakCoverText,c=>{
+    intercept:rule('Choose an empty allied lane facing an enemy. Deploy up to two troops from your deck into empty allied lanes facing enemies, starting with the chosen lane, then checking right and wrapping at the edge. '+reserveText,c=>{
       for(const lane of [...lanes.slice(c.i),...lanes.slice(0,c.i)].filter(i=>empty(c.a,i)&&c.b.units[i]).slice(0,2)){
-        reinforce(c,lane,2);
+        reinforce(c,lane);
       }
     }),
     holdWall:rule('If this lane already has Fieldworks, deal {n} damage to the enemy here. Otherwise prepare Fieldworks here and in adjacent lanes.',c=>{if(c.a.fieldworks?.[c.i])shoot(c.b,c.i,c.n);else lanes.filter(i=>Math.abs(c.i-i)<=1).forEach(i=>fieldworks(c.a,i));}),
@@ -1188,7 +1187,7 @@ globalThis.makeSchoolRules = function({
       'Repair Detachment','Logistics',3,1,5,'Before each combat, repair adjacent warships for 1.',
       'Beacon Relay',2,'none','Convene. Choose 1 of up to 3 warships. Add a copy to your hand. Repair the center ship for 2.'],
     limu:[5,2,6,'Infantry','Before each combat, prepare Fieldworks in this lane and its neighbors. Enemy troops facing those Fieldworks lose 1 attack this round.',
-      'Beacon Keeper','Ranged',2,1,4,'On arrival, prepare Fieldworks in this lane. If an enemy faces it, also prepare the lane on its right.',
+      'Beacon Keeper','Ranged',2,1,3,'On arrival, prepare Fieldworks in this lane. If an enemy faces it, also prepare the lane on its right.',
       'Watchtower Signals',2,'lane','Prepare Fieldworks here. Reduce the attack of the enemy in this lane and its neighbors by 1 this round.'],
     genghis:[2,1,3,'Cavalry','On arrival, return the first adjacent allied cavalry to hand if there is room, checking left first. Set an Ambush in its old lane. If an enemy faces that lane, regain 1 Command.',
       'Remount Keeper','Cavalry',3,2,4,'On arrival, return the most recent maneuver order from your discard pile to your hand.',
