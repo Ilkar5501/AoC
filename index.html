@@ -1341,7 +1341,7 @@ globalThis.makeSchoolRules = function({
       for(const [index,card] of single.entries())single[index]=attrition[card]||card;
     }
     const experiments={
-      subutai:{id:'jebe-expedition',name:'Jebe’s Expedition',style:'Mixed formation',plan:'Trade with cavalry early, then use Jebe or the Four Hounds to break the enemy line. Ashoka and relay troops support additional commander ability uses.',cards:'subutai_legend subutai_aide subutai_tactic subutai_aide subutai_tactic muster courier elephant_master shields command_herald subutai_elite command_runner scouts horsebows keshig horsebows keshig relay supply supply outriders war_counsellor mountedescort subutai_operation subutai_operation subutai_elite surus march relay march'.split(' ')},
+      subutai:{id:'jebe-expedition',name:'Jebe’s Expedition',style:'Singleton cavalry',plan:'Trade with cavalry early, then deploy Jebe to summon the Four Hounds. Ashoka and relay troops support additional commander ability uses.',cards:single.map(card=>card==='standard'?'keshig':card)},
       genghis:{id:'scout-relay',name:'Scout Relay',style:'Ambush and mobility',plan:'Use Ashoka and messengers to gain extra scouting opportunities. Set ambushes and withdraw troops to trade efficiently.',cards:'genghis_legend renew_orders genghis_tactic genghis_aide genghis_tactic muster courier council shields guard scouts scouts horsebows horsebows keshig keshig relay relay withdraw withdraw war_counsellor command_runner ambuscade genghis_operation genghis_elite genghis_elite command_herald march mountedescort ambuscade'.split(' ')}
     };
     const singletonPlans={
@@ -1390,7 +1390,7 @@ globalThis.makeSchoolRules = function({
     return card;
   }
   const isTroop=c=>c.type==='Unit';
-  const unique=(army,id)=>army.startingCounts?.[id]===1;
+  const unique=army=>Boolean(army.singleton);
   const maneuver=c=>c.type==='Order'&&c.role==='Maneuver';
   const iceni=c=>c.tribal||['spears','chariots'].includes(c.id);
   const cavalry=u=>u&&cards[u.card].role==='Cavalry';
@@ -3357,6 +3357,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
                 [...army.hand,...army.deck,...army.discard,...army.units.filter(Boolean).map(unit=>unit.card)];
               army.startingCounts=Object.fromEntries([...new Set(original)].map(card=>[card,original.filter(other=>other===card).length]));
             }
+            if(army.singleton===undefined)army.singleton=Object.values(army.startingCounts).every(count=>count===1);
             if(army.abilityFree){army.abilityDiscount=1;delete army.abilityFree;}
             army.extraAbilityUses??=0;
           }
@@ -3426,7 +3427,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     'fire direction':'While this troop is deployed, add the printed number of shots to your Volley orders. Multiple troops add their bonuses together.',
     volley:'Each shot independently selects a surviving enemy troop or the enemy commander. Shield can absorb a hit.',
     mission:'A persistent objective. Only cards you play from hand count. You can pursue one mission at a time. Its reward triggers automatically.',
-    unique:'A card is Unique if exactly one copy of that card was in your starting deck. Other duplicates do not matter. Cards created during battle do not change this.',
+    unique:'Active if your starting deck contained no duplicate cards. Cards created during battle do not change this.',
     legendary:'You may include one copy of each legendary in a deck.',
     fieldworks:'Your unit in this lane takes 2 less clash damage this round. Fieldworks do not stack. Li Mu counts each lane prepared once per round toward the cost his reinforcement Orders aim for.',
     wounded:'A unit with fewer health points than its current maximum.',
