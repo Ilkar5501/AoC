@@ -947,7 +947,7 @@ globalThis.makeSchoolRules = function({
     turtleship: unit('turtleship', 'Turtle Ship', 'Warship', 3, 2, 4, 'Receives 1 less damage in every clash.'),
     borderhorse: unit('borderhorse', 'Zhao Border Riders', 'Cavalry', 2, 2, 4, 'Gain +1 attack when deployed opposite an enemy unit.'),
     relay: order('relay', 'Relay Stations', 'Logistics', 1, 'ally', 'Give an ally 1 Shield. Restore 1 commander health, or 2 if you hold both outer flanks.'),
-    chariots: unit('chariots', 'Iceni Chariots', 'Chariotry', 2, 3, 3, 'On arrival, deal 1 damage to the enemy commander if your commander has less health.'),
+    chariots: unit('chariots', 'Iceni Chariots', 'Chariotry', 2, 2, 3, 'On arrival, deal 1 damage to the enemy commander if your commander has less health.'),
     ayyubids: unit('ayyubids', 'Ayyubid Cavalry', 'Cavalry', 3, 3, 4, 'When fighting a unit with 5 or more maximum health, deal 1 extra damage and take 1 less.'),
     agrians: unit('agrians', 'Agrianian Skirmishers', 'Skirmisher', 1, 2, 2, 'Deal +1 clash damage against a wounded unit.'),
     slingers: unit('slingers', 'Balearic Slingers', 'Ranged', 1, 1, 2, 'With an adjacent ally, deal +1 clash damage, or +2 against cavalry.'),
@@ -976,7 +976,7 @@ globalThis.makeSchoolRules = function({
     napoleon: commander('napoleon', 'Napoleon Bonaparte', 'Emperor of the French', 'France', 'oldguard', 'Grand Battery', 'Mark an enemy for 2 damage before its lane fights. Marks do not stack.'),
     subutai: commander('subutai', 'Subutai', 'Mongol General', 'Mongol Empire', 'horsebows', 'Parting Shot', 'Choose an allied cavalry unit facing an enemy. It gains first strike this round. A defeated foe cannot return the hit.'),
     yi: commander('yi', 'Yi Sun-sin', 'Admiral of Joseon', 'Joseon Korea', 'turtleship', 'Signal the Fleet', 'Choose a flank to exchange with the center, or choose the center to hold formation. Give the warship now in the center 2 Shield this round. Moving a warship out of a contested center repairs 1 health. Ships can exchange places only with warships or empty lanes.'),
-    limu: commander('limu', 'Li Mu', 'Guardian of Zhao', 'Zhao', 'borderhorse', 'Northern Watch', 'Reduce an enemy unit’s attack by 2 this round, or by 3 if it faces Zhao Crossbowmen.'),
+    limu: commander('limu', 'Li Mu', 'Guardian of Zhao', 'Zhao', 'borderhorse', 'Northern Watch', 'Reduce an enemy troop’s attack by 1 this round, or by 2 if it faces a Zhao troop.'),
     genghis: commander('genghis', 'Genghis Khan', 'Founder of the Mongol Empire', 'Mongol Empire', 'relay', 'Scout the Route', 'Draw one card. Set an Ambush in the leftmost lane with an enemy, no ally and no Ambush. Once per round.', 2),
     boudica: commander('boudica', 'Boudica', 'Queen of the Iceni', 'Iceni', 'chariots', 'Uprising', 'Call Iceni Spearmen to an empty lane of your choice. Once per round.', 3),
     saladin: commander('saladin', 'Saladin', 'Ayyubid Sultan', 'Ayyubid Sultanate', 'ayyubids', 'Cover the Withdrawal', 'Choose an ally. It recovers 1 health and gains 2 Shield this round.', 2)
@@ -1268,7 +1268,7 @@ globalThis.makeSchoolRules = function({
       ["escort-fleet", "Turtle Ship Stall", "Fleet sustain", "Use Turtle Ships and Patrol Galleys to hold lanes. Dispatch Boats keep your hand stocked. Use Crane Wing to move a ship and refill the flanks.", "supply supply panokseon panokseon turtleship turtleship patrolgalley patrolgalley dispatchboat dispatchboat gunship yi_operation fires fires harborfleet rally gunship yi_elite yi_elite rally"],
     ],
     limu:[
-      ["focus", "The Frontier Watch", "Counter-deployment control", "Deploy Crossbowmen against heavy units. Northern Watch cuts their opponent’s attack by 3, and Frontier Ambuscade gives contested allies first strike.", "piketrail pioneers limu_operation limu_elite siegetrain redoubt bulwark lastreserve crossbow limu_operation borderhorse rally crossbow borderhorse rally limu_elite piketrail pioneers fieldcamp siegetrain"],
+      ["focus", "The Frontier Watch", "Counter-deployment control", "Deploy Crossbowmen against heavy units. Northern Watch reduces the attack of enemies facing Zhao troops, and Frontier Ambuscade gives contested allies first strike.", "piketrail pioneers limu_operation limu_elite siegetrain redoubt bulwark lastreserve crossbow limu_operation borderhorse rally crossbow borderhorse rally limu_elite piketrail pioneers fieldcamp siegetrain"],
     ],
     genghis:[
       ["focus", "The Feigned Retreat", "Ambush cycle", "Return exposed riders to hand and leave a trap. The first ambush kill each round replaces one card. Scout the Route can trap an exposed enemy lane.", "keshig mountedescort genghis_operation genghis_elite rearcolumn relieftrain massedhorse generaladvance withdraw ambuscade scouts keshig withdraw ambuscade scouts relay genghis_operation genghis_elite mountedescort vedettes"],
@@ -1418,6 +1418,7 @@ globalThis.makeSchoolRules = function({
   const unique=army=>Boolean(army.singleton);
   const maneuver=c=>c.type==='Order'&&c.role==='Maneuver';
   const iceni=c=>c.tribal||['spears','chariots'].includes(c.id);
+  const zhao=u=>Boolean(u&&(/^(limu_)/.test(u.card)||['crossbow','borderhorse','sealedMuster'].includes(u.card)));
   const cavalry=u=>u&&cards[u.card].role==='Cavalry';
   const warship=u=>u&&cards[u.card].role==='Warship';
   const playCost=(army,card,index)=>(army.fleetDiscount&&card.role==='Warship'?Math.max(1,card.cost-1):card.cost)+(army.handSurcharges?.[index]||0);
@@ -2330,7 +2331,7 @@ globalThis.makeSchoolRules = function({
       }
       case 'limu':
         front = chosen ?? strongest;
-        temporary(opposing.units[front],army.units[front]?.card === 'crossbow' ? -3 : -2);
+        temporary(opposing.units[front],zhao(army.units[front]) ? -2 : -1);
         break;
       case 'genghis': {
         draw(state,side,1);
@@ -2618,7 +2619,7 @@ globalThis.makeSchoolRules = function({
               &&army.discard.some(id=>cards[id].type==='Order'&&cards[id].cost<=3))score+=3;
           }
           break;
-        case 'limu': if(v)score=Math.min(v.attack,u?.card==='crossbow'?3:2)+(u&&u.health<=v.attack&&u.health>v.attack-2?4:1);break;
+        case 'limu': if(v){const reduction=zhao(u)?2:1;score=Math.min(v.attack,reduction)+(u&&u.health<=v.attack&&u.health>v.attack-reduction?4:1);}break;
         case 'caesar':
           if(u){
             score=2+u.attack*.4+(v&&u.health<=v.attack&&u.health+1>v.attack?5:0);
@@ -3453,6 +3454,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     volley:'Each shot independently selects a surviving enemy troop or the enemy commander. Shield can absorb a hit.',
     mission:'A persistent objective. Only cards you play from hand count. You can pursue one mission at a time. Its reward triggers automatically.',
     unique:'Active if your starting deck contained no duplicate cards. Cards created during battle do not change this.',
+    'zhao troop':'A troop from Li Mu’s commander-specific card pool, including Zhao Crossbowmen, Zhao Border Riders, and Sealed Muster. Shared troops do not count.',
     legendary:'You may include one copy of each legendary in a deck.',
     fieldworks:'Your unit in this lane takes 2 less clash damage this round. Fieldworks do not stack. Li Mu counts each lane prepared once per round toward the cost his reinforcement Orders aim for.',
     wounded:'A unit with fewer health points than its current maximum.',
@@ -3486,7 +3488,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     'cost 3':'A printed Command cost of 3.',
     command:'Points spent on cards and commander abilities. Your normal allowance starts at 1 and grows by 1 each round, up to 10.'
   };
-  const termRe=/\b(concealed order|superiority|suppress|intercept|unique|banish(?:ed)?|fire direction|volley|convene|mission|legendary|fieldworks|first strike|field control|on arrival|death effect|last signal|outnumbered|wounded|discard pile|deck|bank(?:ed)?|trap(?:s)?|deploy|unopposed|adjacent|clashes|clash|health|ambush(?:es)?|marked|marks?|shield(?! bearers)|lanes?|fronts?|flanks?|attack|command)\b/gi;
+  const termRe=/\b(zhao troops?|concealed order|superiority|suppress|intercept|unique|banish(?:ed)?|fire direction|volley|convene|mission|legendary|fieldworks|first strike|field control|on arrival|death effect|last signal|outnumbered|wounded|discard pile|deck|bank(?:ed)?|trap(?:s)?|deploy|unopposed|adjacent|clashes|clash|health|ambush(?:es)?|marked|marks?|shield(?! bearers)|lanes?|fronts?|flanks?|attack|command)\b/gi;
   function termKey(word){const s=word.toLowerCase();return ({fieldworks:'fieldworks',banked:'bank',banished:'banish',clashes:'clash',marked:'mark',ambushes:'ambush',suppress:'suppress'})[s]||s.replace(/s$/,'');}
   function explain(text){
     return esc(text).replace(termRe,word=>`<button type="button" class="rule-term" data-rule="${termKey(word)}">${word}</button>`).replace(/\(3\)/g,'<button type="button" class="rule-term" data-rule="cost 3">(3)</button>');
