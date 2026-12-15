@@ -741,8 +741,8 @@ globalThis.makeSchoolRules = function({
       swap(c.b,c.i,destination);
       log(c,'Al-Adil separates '+cards[c.v.card].name+' from its allies.');
     }),
-    eagleAtShore:rule('Deploy the two most recent nonlegendary infantry costing 3 or less from your discard pile into your first two empty lanes. Each returns at full health with Superiority.',c=>{
-      const eligible=card=>card.role==='Infantry'&&card.cost<=3&&!card.legendary;
+    eagleAtShore:rule('Deploy the two most recent infantry costing 3 or less from your discard pile into your first two empty lanes. Each returns at full health with Superiority.',c=>{
+      const eligible=card=>card.role==='Infantry'&&card.cost<=3;
       for(const lane of lanes.filter(i=>empty(c.a,i)).slice(0,2)){
         if(revive(c.s,c.side,lane,eligible)&&c.a.units[lane])c.a.units[lane].superiority=true;
       }
