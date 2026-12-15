@@ -709,9 +709,9 @@ globalThis.makeSchoolRules = function({
     const id=fromPile(c.a,'deck',v=>isTroop(v)&&predicate(v));
     if(id)arrived(c.s,c.side,id,i);
   }
-  function reinforce(c,i){
+  function reinforce(c,i,fieldworksDelay=0){
     if(!empty(c.a,i))return;
-    const desired=Math.min(6,3+Math.floor((c.a.fieldworksBuilt||0)/2));
+    const desired=Math.min(6,3+Math.floor(Math.max(0,(c.a.fieldworksBuilt||0)-fieldworksDelay)/2));
     const next=c.a.deck.slice().reverse().filter(id=>isTroop(cards[id])).sort((a,b)=>
       Math.abs(cards[a].cost-desired)-Math.abs(cards[b].cost-desired)||cards[b].cost-cards[a].cost
     )[0];
@@ -721,6 +721,7 @@ globalThis.makeSchoolRules = function({
     }
   }
   const reserveText='Aim for 3 Command plus 1 per two Fieldworks prepared this battle, up to 6. Recruit the closest printed cost available, favoring the higher cost on ties.';
+  const breakCoverText='Aim for 3 Command plus 1 per two Fieldworks prepared after the first two this battle, up to 6. Recruit the closest printed cost available, favoring the higher cost on ties.';
   // Reinforcements cover exposed enemies first, then fill the nearest open lane.
   function musterLane(c,origin){
     return lanes.filter(i=>empty(c.a,i)).sort((a,b)=>
@@ -859,9 +860,9 @@ globalThis.makeSchoolRules = function({
       fieldworks(c.a,c.i);reinforce(c,c.i);
       lanes.forEach(i=>{if(c.a.fieldworks[i]&&c.a.units[i])c.a.units[i].firstStrike=true;});
     }),
-    intercept:rule('Choose an empty allied lane facing an enemy. Deploy up to two troops from your deck into empty allied lanes facing enemies, starting with the chosen lane, then checking right and wrapping at the edge. '+reserveText,c=>{
+    intercept:rule('Choose an empty allied lane facing an enemy. Deploy up to two troops from your deck into empty allied lanes facing enemies, starting with the chosen lane, then checking right and wrapping at the edge. '+breakCoverText,c=>{
       for(const lane of [...lanes.slice(c.i),...lanes.slice(0,c.i)].filter(i=>empty(c.a,i)&&c.b.units[i]).slice(0,2)){
-        reinforce(c,lane);
+        reinforce(c,lane,2);
       }
     }),
     holdWall:rule('If this lane already has Fieldworks, deal {n} damage to the enemy here. Otherwise prepare Fieldworks here and in adjacent lanes.',c=>{if(c.a.fieldworks?.[c.i])shoot(c.b,c.i,c.n);else lanes.filter(i=>Math.abs(c.i-i)<=1).forEach(i=>fieldworks(c.a,i));}),
