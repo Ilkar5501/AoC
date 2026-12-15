@@ -1337,7 +1337,7 @@ globalThis.makeSchoolRules = function({
       id==='subutai'?['war_counsellor','chronicler','zhang_liang','renew_orders','command_runner','command_herald','elephant_master','surus']:[];
     const single=[...new Set([id+'_legend','envoy','standard',...singletonTools,id+'_aide',id+'_tactic',commanders[id].signature,id+'_operation',id+'_elite',...starter(id),...pool(id)])].filter(c=>pool(id).includes(c)).slice(0,30);
     if(id==='caesar'){
-      const attrition={caesar_s0_1:'rearguard',caesar_s0_3:'relieftrain',caesar_s0_5:'piketrail',campgate:'triarii'};
+      const attrition={caesar_s0_1:'caesar_s1_1',caesar_s0_3:'caesar_s1_2',caesar_s0_4:'council',caesar_s0_5:'piketrail'};
       for(const [index,card] of single.entries())single[index]=attrition[card]||card;
     }
     const experiments={
