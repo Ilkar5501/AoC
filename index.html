@@ -2402,7 +2402,7 @@ globalThis.makeSchoolRules = function({
           case 'spears': if (state[side].resolve < state[foe(side)].resolve) value++; break;
         }
         if (!defender.suppressed&&(defender.card === 'turtleship' || (defender.card === 'ayyubids' && attacker.maxHealth >= 5))) value--;
-        if(state[foe(side)].fieldworks?.[front])value-=2;
+        if(state[foe(side)].fieldworks?.[front])value-=1;
         return Math.max(0,value);
       };
       let incoming = damage(enemy,player,'enemy');
@@ -2590,7 +2590,7 @@ globalThis.makeSchoolRules = function({
         const reposition=formationScore(front)-formationScore(center);
         return openFlanks*4+units.filter(u=>role(u)==='Warship').length*1.8+reposition-(front===center?0:1);
       }
-      case 'limu_operation': return (ally&&foe&&!army.fieldworks?.[front]?2+Number(foe.attack>=ally.health&&foe.attack-2<ally.health)*3:0)+enemy.units.reduce((n,u,i)=>n+(u?(units[i]?.attack>=u.health?5:2):0),0);
+      case 'limu_operation': return (ally&&foe&&!army.fieldworks?.[front]?2+Number(foe.attack>=ally.health&&foe.attack-1<ally.health)*3:0)+enemy.units.reduce((n,u,i)=>n+(u?(units[i]?.attack>=u.health?5:2):0),0);
       case 'boudica_operation': return empty*4+units.filter(u=>u&&iceni(cards[u.card])).length*2;
       case 'saladin_operation': return damaged+(empty?6:0)+(foe?2:0);
       case 'generaladvance': case 'lastreserve': case 'fleetmuster': return 5+empty*3;
@@ -2873,7 +2873,7 @@ globalThis.makeSchoolRules = function({
     let value=a.resolve*.85+a.hand.length*1.1+Math.min(a.banked||0,10-a.maxCommand)*1.15-(a.shortage||0);
     a.units.forEach((u,i)=>{
       if(!u)return;
-      const v=b.units[i],damage=Math.max(0,(v?.attack||0)-(u.guard||0)-(a.fieldworks?.[i]?2:0));
+      const v=b.units[i],damage=Math.max(0,(v?.attack||0)-(u.guard||0)-(a.fieldworks?.[i]?1:0));
       value+=1+u.attack*.6+u.health*.45+(u.guard||0)*.28-(u.mark||0)*.6;
       if(!u.suppressed)value+=(u.superiority?1.8:0)+(intercepts(u)?1:0);
       if(!v)value+=u.attack*.65;
@@ -3454,7 +3454,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     mission:'A persistent objective. Only cards you play from hand count. You can pursue one mission at a time. Its reward triggers automatically.',
     unique:'Active if your starting deck contained no duplicate cards. Cards created during battle do not change this.',
     legendary:'You may include one copy of each legendary in a deck.',
-    fieldworks:'Your unit in this lane takes 2 less clash damage this round. Fieldworks do not stack. Li Mu counts each lane prepared once per round toward the cost his reinforcement Orders aim for.',
+    fieldworks:'Your unit in this lane takes 1 less clash damage this round. Fieldworks do not stack. Li Mu counts each lane prepared once per round toward the cost his reinforcement Orders aim for.',
     wounded:'A unit with fewer health points than its current maximum.',
     outnumbered:'Your opponent has units in more lanes than you do.',
     deck:'Your face-down draw pile. The top card is drawn first.',
@@ -3550,7 +3550,7 @@ const images={"actium":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDA
     const chosen = selected === null ? null : E.cards[visible.player.hand[selected]];
     const legal = aiming ? side===E.targetSide[visible.player.commander] && E.abilityTargets(visible).includes(index) : !busy && chosen && side === ((chosen.target === 'enemy' || chosen.target === 'enemy-lane') ? 'enemy' : 'player') && E.targets(visible,selected).includes(index);
     const label = `${side==='player'?'Allied':'Enemy'} ${names[index]}, ${card?card.name+', '+unit.attack+' attack, '+unit.health+' health':'empty'}`;
-    return `<button class="front-slot ${unit?'filled':'empty'}${legal?' legal':''}" data-front="${index}" data-side="${side}" ${!unit&&!legal?'tabindex="-1"':''} aria-label="${esc(legal?'Play here. '+label:label)}" title="${esc(legal?'Play on '+names[index]:label)}">${visible[side].fieldworks?.[index]?'<span class="trap-flag fieldworks-flag" title="Fieldworks: 2 less clash damage this round">Fieldworks</span>':''}${visible[side].ambush?.[index]?'<span class="trap-flag">Ambush</span>':''}${unit?`<span class="field-card ${card.legendary?'legendary-frame':''}">${cardImage(card.id,'',side==='player')}${card.legendary?'<i class="legendary-seal" aria-hidden="true">✦</i>':''}${unit.guard||unit.mark||unit.firstStrike||unit.followUpRound||traits.length?`<span class="unit-flags">${traits.map(([glyph,label])=>`<b title="${label}" aria-label="${label}">${glyph}</b>`).join('')}${unit.followUpRound?'<b title="Follow-up in round '+unit.followUpRound+'" aria-label="Follow-up pending">◷</b>':''}${unit.firstStrike&&!unit.suppressed?'<b title="First strike">↟</b>':''}${unit.guard?`<b title="Shield">◇ ${unit.guard}</b>`:""}${unit.mark?`<b title="Incoming bombardment">◎ ${unit.mark}</b>`:""}</span>`:""}<span class="unit-info"><span class="unit-name">${card.name}</span>${powerStats(unit.attack,unit.health,unit.health<unit.maxHealth)}</span></span>`:icon(legal?'plus':side==='player'?'shield':'laurel','sigil')}</button>`;
+    return `<button class="front-slot ${unit?'filled':'empty'}${legal?' legal':''}" data-front="${index}" data-side="${side}" ${!unit&&!legal?'tabindex="-1"':''} aria-label="${esc(legal?'Play here. '+label:label)}" title="${esc(legal?'Play on '+names[index]:label)}">${visible[side].fieldworks?.[index]?'<span class="trap-flag fieldworks-flag" title="Fieldworks: 1 less clash damage this round">Fieldworks</span>':''}${visible[side].ambush?.[index]?'<span class="trap-flag">Ambush</span>':''}${unit?`<span class="field-card ${card.legendary?'legendary-frame':''}">${cardImage(card.id,'',side==='player')}${card.legendary?'<i class="legendary-seal" aria-hidden="true">✦</i>':''}${unit.guard||unit.mark||unit.firstStrike||unit.followUpRound||traits.length?`<span class="unit-flags">${traits.map(([glyph,label])=>`<b title="${label}" aria-label="${label}">${glyph}</b>`).join('')}${unit.followUpRound?'<b title="Follow-up in round '+unit.followUpRound+'" aria-label="Follow-up pending">◷</b>':''}${unit.firstStrike&&!unit.suppressed?'<b title="First strike">↟</b>':''}${unit.guard?`<b title="Shield">◇ ${unit.guard}</b>`:""}${unit.mark?`<b title="Incoming bombardment">◎ ${unit.mark}</b>`:""}</span>`:""}<span class="unit-info"><span class="unit-name">${card.name}</span>${powerStats(unit.attack,unit.health,unit.health<unit.maxHealth)}</span></span>`:icon(legal?'plus':side==='player'?'shield':'laurel','sigil')}</button>`;
   }
   function formations() {
     for (const side of ['enemy','player']) $(side+'-formation').innerHTML = names.map((_,i)=>frontMarkup(side,i)).join('');
